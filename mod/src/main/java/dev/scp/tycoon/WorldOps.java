@@ -73,6 +73,7 @@ public final class WorldOps {
         BlockPos o = baseOrigin(d);
         Structures.base(w, o, d.style, d.wallLevel);
         for (int i = 0; i < Structures.SECS.length; i++) if (d.has(i)) Structures.buildSector(w, o, i, d.style);
+        Structures.lockdown(w, o, d.lockdown);
     }
 
     // ---------- выполнение очереди ----------
