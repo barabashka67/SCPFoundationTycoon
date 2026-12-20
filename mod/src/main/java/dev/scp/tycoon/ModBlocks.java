@@ -24,7 +24,7 @@ public final class ModBlocks {
     public static Item SCP173_SPAWN_EGG, SCP049_SPAWN_EGG, SCP096_SPAWN_EGG;
     public static Block DIRECTOR_CONSOLE, RESEARCH_TERMINAL, CONTAINMENT_CELL, STEEL_PLATE,
             REINFORCED_CONCRETE, HAZARD_STRIPES, INDUSTRIAL_LIGHT;
-    public static Block CONCRETE_FLOOR, CONCRETE_WALL, REINFORCED_GLASS, SECURITY_DOOR,
+    public static Block CCTV_CAMERA, CCTV_MONITOR;\n    public static Block CONCRETE_FLOOR, CONCRETE_WALL, REINFORCED_GLASS, SECURITY_DOOR,
             CLASS_D_CELL, LABORATORY, POWER_GENERATOR, VENTILATION, MEDICAL_BAY,
             CAFETERIA, GUARD_POST, ANOMALY_SCANNER, SCP_CONTAINMENT_FRAME;
 
@@ -57,7 +57,7 @@ public final class ModBlocks {
         SECURITY_DOOR = reg("security_door", new Block(metal().nonOpaque()));
         CLASS_D_CELL = reg("class_d_cell", new TerminalBlock(metal(), 1));
         LABORATORY = reg("laboratory", new TerminalBlock(metal(), 3));
-        POWER_GENERATOR = reg("power_generator", new Block(metal().luminance(s -> 5)));
+        POWER_GENERATOR = reg("power_generator", new Block(metal().luminance(s -> 5)));\n        CCTV_CAMERA = reg("cctv_camera", new Block(metal().luminance(s -> 3)));\n        CCTV_MONITOR = reg("cctv_monitor", new Block(metal().luminance(s -> 5)));
         VENTILATION = reg("ventilation", new Block(metal()));
         MEDICAL_BAY = reg("medical_bay", new TerminalBlock(metal(), 1));
         CAFETERIA = reg("cafeteria", new Block(metal()));
