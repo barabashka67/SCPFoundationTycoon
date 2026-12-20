@@ -96,8 +96,29 @@ class LaunchWorker(QThread):
                   "setMax": lambda v: setattr(self, "_max", max(1, v))}
             vid = self.find_version()
             if not vid:
-                self.status.emit("Установка Minecraft + Fabric (первый запуск)…")
-                mll.fabric.install_fabric(MC_VERSION, str(GAME), callback=cb)
+                self.status.emit("Установка Minecraft 1.20.1…")
+                mll.install.install_minecraft_version(MC_VERSION, str(GAME), callback=cb)
+
+                # Fabric's installer is a Java program. Install the official
+                # Mojang runtime for this Minecraft version instead of assuming
+                # that the user has java.exe on PATH.
+                self.status.emit("Подготовка Java 17…")
+                runtime_info = mll.runtime.get_version_runtime_information(MC_VERSION, str(GAME))
+                java_path = None
+                if runtime_info and runtime_info.get("name"):
+                    runtime_name = runtime_info["name"]
+                    installed = mll.runtime.get_installed_jvm_runtimes(str(GAME))
+                    if runtime_name not in installed:
+                        mll.runtime.install_jvm_runtime(runtime_name, str(GAME), callback=cb)
+                    java_path = mll.runtime.get_executable_path(runtime_name, str(GAME))
+
+                if not java_path:
+                    java_path = shutil.which("java")
+                if not java_path:
+                    raise RuntimeError("Не удалось подготовить Java 17. Проверьте подключение к интернету и повторите попытку.")
+
+                self.status.emit("Установка Fabric…")
+                mll.fabric.install_fabric(MC_VERSION, str(GAME), callback=cb, java=java_path)
                 vid = self.find_version()
             if not vid:
                 raise RuntimeError("Не удалось установить Fabric.")
