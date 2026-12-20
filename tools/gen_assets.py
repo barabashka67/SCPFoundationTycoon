@@ -106,7 +106,8 @@ ru={f"block.scptycoon.{n}":v for n,v in NAMES.items()}
 for d,k,v in [(en,"key.scptycoon.console","Open Director Console"),(ru,"key.scptycoon.console","Открыть консоль Директора")]: d[k]=v
 en["key.categories.scptycoon"]="SCP: Foundation Tycoon"; ru["key.categories.scptycoon"]="SCP: Foundation Tycoon"
 write(RES/"assets/scptycoon/lang/en_us.json",en); write(RES/"assets/scptycoon/lang/ru_ru.json",ru)
-for egg in ("scp_173", "scp_049", "scp_096"):\n    write(RES/f"assets/scptycoon/models/item/{egg}_spawn_egg.json", {"parent":"minecraft:item/template_spawn_egg"})
+for egg in ("scp_173", "scp_049", "scp_096"):
+    write(RES/f"assets/scptycoon/models/item/{egg}_spawn_egg.json", {"parent":"minecraft:item/template_spawn_egg"})
 
 def logo(size=512,color=(255,255,255,255)):
     S=size*4; im=Image.new("RGBA",(S,S),(0,0,0,0)); d=ImageDraw.Draw(im); c=S/2
