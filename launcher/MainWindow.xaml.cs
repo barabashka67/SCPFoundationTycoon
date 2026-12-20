@@ -1,6 +1,7 @@
 using Microsoft.Win32;
 using System.Diagnostics;
 using System.IO;
+using System.Net.Http;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -9,13 +10,16 @@ namespace SCPFoundationLauncher;
 public partial class MainWindow : Window
 {
     private readonly string root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SCPFoundationTycoon");
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromMinutes(3) };
+    private const string ModUrl = "https://github.com/barabashka67/SCPFoundationTycoon/releases/download/launcher-latest/scp-foundation-tycoon-0.1.0-alpha.jar";
+    private const string FabricApiUrl = "https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.116.0+1.21.1/fabric-api-0.116.0+1.21.1.jar";
     private string? selectedSkin;
 
     public MainWindow()
     {
         InitializeComponent();
         Directory.CreateDirectory(Path.Combine(root, "skins"));
-        Directory.CreateDirectory(Path.Combine(root, "game"));
+        Directory.CreateDirectory(Path.Combine(root, "game", "mods"));
         LoadProfile();
     }
 
@@ -58,7 +62,7 @@ public partial class MainWindow : Window
     private void OpenGameFolder_Click(object sender, RoutedEventArgs e) => OpenFolder(Path.Combine(root, "game"));
     private void OpenSkinsTab_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is Button button && button.Parent is StackPanel)
+        if (sender is Button button)
         {
             var tabs = FindVisualParent<TabControl>(button);
             if (tabs != null) tabs.SelectedIndex = 1;
@@ -82,10 +86,42 @@ public partial class MainWindow : Window
         Process.Start(new ProcessStartInfo("explorer.exe", path) { UseShellExecute = true });
     }
 
-    private void LaunchButton_Click(object sender, RoutedEventArgs e)
+    private async void LaunchButton_Click(object sender, RoutedEventArgs e)
     {
-        Directory.CreateDirectory(Path.Combine(root, "game"));
-        StatusText.Text = "Папка игрового профиля готова. Реальный запуск Minecraft ожидает интеграции Microsoft OAuth и загрузчика Fabric.";
-        MessageBox.Show(this, "Лаунчер пока не запускает Minecraft: сначала необходимо подключить официальный вход Microsoft и загрузку игровых файлов. Скин и настройки профиля уже сохраняются локально.", "Подготовка сборки", MessageBoxButton.OK, MessageBoxImage.Information);
+        LaunchButton.IsEnabled = false;
+        try
+        {
+            var mods = Path.Combine(root, "game", "mods");
+            Directory.CreateDirectory(mods);
+            StatusText.Text = "Загрузка актуальной версии SCP Foundation Tycoon...";
+            await DownloadJarAsync(ModUrl, Path.Combine(mods, "scp-foundation-tycoon-0.1.0-alpha.jar"));
+            StatusText.Text = "Загрузка Fabric API...";
+            await DownloadJarAsync(FabricApiUrl, Path.Combine(mods, "fabric-api-0.116.0+1.21.1.jar"));
+            StatusText.Text = "Мод и Fabric API установлены в изолированный игровой профиль.";
+            MessageBox.Show(this,
+                "Мод SCP Foundation Tycoon и Fabric API установлены автоматически в папку игрового профиля лаунчера. Отдельно скачивать и переносить JAR не нужно.\n\nВажно: полноценный запуск Minecraft пока требует следующего этапа — официальной авторизации Microsoft и установки клиента Minecraft/Fabric.",
+                "Игровые файлы установлены", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "Не удалось подготовить игровой профиль.";
+            MessageBox.Show(this, "Ошибка загрузки игровых файлов: " + ex.Message, "Ошибка установки", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            LaunchButton.IsEnabled = true;
+        }
+    }
+
+    private static async Task DownloadJarAsync(string url, string destination)
+    {
+        using var response = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
+        response.EnsureSuccessStatusCode();
+        var bytes = await response.Content.ReadAsByteArrayAsync();
+        if (bytes.Length < 1024 || bytes[0] != 0x50 || bytes[1] != 0x4B)
+            throw new InvalidDataException("Сервер вернул файл, который не похож на JAR-архив.");
+        var temporary = destination + ".download";
+        await File.WriteAllBytesAsync(temporary, bytes);
+        File.Move(temporary, destination, true);
     }
 }
