@@ -21,6 +21,9 @@ public final class ModBlocks {
 
     public static Block DIRECTOR_CONSOLE, RESEARCH_TERMINAL, CONTAINMENT_CELL, STEEL_PLATE,
             REINFORCED_CONCRETE, HAZARD_STRIPES, INDUSTRIAL_LIGHT;
+    public static Block CONCRETE_FLOOR, CONCRETE_WALL, REINFORCED_GLASS, SECURITY_DOOR,
+            CLASS_D_CELL, LABORATORY, POWER_GENERATOR, VENTILATION, MEDICAL_BAY,
+            CAFETERIA, GUARD_POST, ANOMALY_SCANNER, SCP_CONTAINMENT_FRAME;
 
     private ModBlocks() { }
 
@@ -44,6 +47,20 @@ public final class ModBlocks {
                 new Block(FabricBlockSettings.create().mapColor(MapColor.STONE_GRAY).strength(4.0f, 30.0f).sounds(BlockSoundGroup.STONE)));
         HAZARD_STRIPES = reg("hazard_stripes", new Block(metal()));
         INDUSTRIAL_LIGHT = reg("industrial_light", new Block(metal().luminance(s -> 14)));
+
+        CONCRETE_FLOOR = reg("concrete_floor", new Block(FabricBlockSettings.create().mapColor(MapColor.STONE_GRAY).strength(3.5f, 24.0f)));
+        CONCRETE_WALL = reg("concrete_wall", new Block(FabricBlockSettings.create().mapColor(MapColor.STONE_GRAY).strength(4.5f, 30.0f)));
+        REINFORCED_GLASS = reg("reinforced_glass", new Block(FabricBlockSettings.create().mapColor(MapColor.LIGHT_BLUE).strength(3.0f, 18.0f).nonOpaque()));
+        SECURITY_DOOR = reg("security_door", new Block(metal().nonOpaque()));
+        CLASS_D_CELL = reg("class_d_cell", new TerminalBlock(metal(), 1));
+        LABORATORY = reg("laboratory", new TerminalBlock(metal(), 3));
+        POWER_GENERATOR = reg("power_generator", new Block(metal().luminance(s -> 5)));
+        VENTILATION = reg("ventilation", new Block(metal()));
+        MEDICAL_BAY = reg("medical_bay", new TerminalBlock(metal(), 1));
+        CAFETERIA = reg("cafeteria", new Block(metal()));
+        GUARD_POST = reg("guard_post", new TerminalBlock(metal(), 1));
+        ANOMALY_SCANNER = reg("anomaly_scanner", new TerminalBlock(metal(), 4));
+        SCP_CONTAINMENT_FRAME = reg("scp_containment_frame", new Block(metal()));
 
         Registry.register(Registries.ITEM_GROUP, ScpTycoon.id("main"), FabricItemGroup.builder()
                 .icon(() -> new ItemStack(DIRECTOR_CONSOLE))
