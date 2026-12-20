@@ -135,7 +135,7 @@ SCP_VARIANTS = {
     "scp_966": ((145,150,155),(35,40,48)),
     "scp_1507": ((230,115,145),(245,210,190)),
 }
-for filename, tint, mark in SCP_VARIANTS.items():
+for filename, (tint, mark) in SCP_VARIANTS.items():
     variant = scp.copy()
     vp = variant.load()
     for x in range(64):
