@@ -35,7 +35,7 @@ public final class FoundationBuilder {
                 spawn(world, ModEntities.GUARD, data.facilityX + 11.5 + (i % 2), data.facilityY + 1, data.facilityZ + 4.5 + (i / 2));
             }
             for (int i = 0; i < 12; i++) {
-                spawn(world, ModEntities.CLASS_D, data.facilityX + 10.5 + (i % 3), data.facilityY + 1, data.facilityZ + 9.5 + (i / 3) * 0.5);
+                spawn(world, ModEntities.CLASS_D, data.facilityX + 12.2 + (i % 3) * 0.7, data.facilityY + 1, data.facilityZ + 9.2 + (i / 3) * 0.35);
             }
             data.starterNpcsSpawned = true;
             data.log("На объект назначены первые учёные, охрана и заключённые класса-D.");
@@ -43,7 +43,11 @@ public final class FoundationBuilder {
     }
 
     private static void spawn(ServerWorld world, net.minecraft.entity.EntityType<?> type, double x, double y, double z) {
-        type.spawn(world, new BlockPos((int)x, (int)y, (int)z), SpawnReason.EVENT);
+        net.minecraft.entity.Entity entity = type.create(world);
+        if (entity != null) {
+            entity.refreshPositionAndAngles(x, y, z, world.getRandom().nextFloat() * 360.0F, 0.0F);
+            world.spawnEntity(entity);
+        }
     }
 
     private static Block floor(FoundationData d) {
