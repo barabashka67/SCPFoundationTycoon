@@ -30,12 +30,13 @@ public final class FoundationBuilder {
             data.log("Построена стартовая база Фонда у точки спавна. Откройте вкладку «Объект» для расширения.");
         }
         if (!data.starterNpcsSpawned) {
-            spawn(world, ModEntities.SCIENTIST, data.facilityX + 3.5, data.facilityY + 1, data.facilityZ + 3.5);
-            spawn(world, ModEntities.SCIENTIST, data.facilityX + 4.5, data.facilityY + 1, data.facilityZ + 4.5);
-            spawn(world, ModEntities.GUARD, data.facilityX + 11.5, data.facilityY + 1, data.facilityZ + 3.5);
-            spawn(world, ModEntities.GUARD, data.facilityX + 12.5, data.facilityY + 1, data.facilityZ + 4.5);
-            spawn(world, ModEntities.CLASS_D, data.facilityX + 11.5, data.facilityY + 1, data.facilityZ + 9.5);
-            spawn(world, ModEntities.CLASS_D, data.facilityX + 12.5, data.facilityY + 1, data.facilityZ + 9.5);
+            for (int i = 0; i < 4; i++) {
+                spawn(world, ModEntities.SCIENTIST, data.facilityX + 3.5 + (i % 2), data.facilityY + 1, data.facilityZ + 4.5 + (i / 2));
+                spawn(world, ModEntities.GUARD, data.facilityX + 11.5 + (i % 2), data.facilityY + 1, data.facilityZ + 4.5 + (i / 2));
+            }
+            for (int i = 0; i < 12; i++) {
+                spawn(world, ModEntities.CLASS_D, data.facilityX + 10.5 + (i % 3), data.facilityY + 1, data.facilityZ + 9.5 + (i / 3) * 0.5);
+            }
             data.starterNpcsSpawned = true;
             data.log("На объект назначены первые учёные, охрана и заключённые класса-D.");
         }
@@ -124,8 +125,8 @@ public final class FoundationBuilder {
         put(w, x + 5, y + 1, z + 9, ModBlocks.MEDICAL_BAY);
         put(w, x + 2, y + 1, z + 3, ModBlocks.GUARD_POST);
         // Mark the entrance and the first containment perimeter.
-        for (int dx = 6; dx <= 10; dx++) put(w, x + dx, y + 1, z + 12, ModBlocks.HAZARD_STRIPES);
-        for (int dx = 10; dx <= 15; dx++) put(w, x + dx, y + 1, z + 7, ModBlocks.HAZARD_STRIPES);
+        for (int dx = 6; dx <= 10; dx++) if (dx != 8) put(w, x + dx, y, z + 12, ModBlocks.HAZARD_STRIPES);
+        for (int dx = 10; dx <= 15; dx++) put(w, x + dx, y, z + 7, ModBlocks.HAZARD_STRIPES);
     }
 
     private static void buildModule(ServerWorld w, FoundationData d, int x, int z, int width, int depth) {
@@ -169,6 +170,10 @@ public final class FoundationBuilder {
                 if (d.staffWing >= 1) { d.log("Жилое крыло персонала уже построено."); return; }
                 if (!d.spend(55_000)) return;
                 buildModule(world, d, x - 9, z + 2, 9, 9);
+                for (int dy = 1; dy <= 2; dy++) {
+                    put(world, x, y + dy, z + 6, Blocks.AIR);
+                    put(world, x - 1, y + dy, z + 6, Blocks.AIR);
+                }
                 put(world, x - 7, y + 1, z + 3, ModBlocks.CAFETERIA);
                 put(world, x - 5, y + 1, z + 3, ModBlocks.MEDICAL_BAY);
                 put(world, x - 3, y + 1, z + 3, ModBlocks.VENTILATION);
@@ -214,7 +219,7 @@ public final class FoundationBuilder {
             if (dx == 0 || dz == 0 || dx == width - 1 || dz == depth - 1) {
                 for (int dy = 1; dy <= 4; dy++) {
                     BlockPos p = new BlockPos(x + dx, y + dy, z + dz);
-                    if (!w.getBlockState(p).isOf(ModBlocks.REINFORCED_GLASS)) put(w, x + dx, y + dy, z + dz, wall(d));
+                    if (!w.getBlockState(p).isAir() && !w.getBlockState(p).isOf(ModBlocks.REINFORCED_GLASS)) put(w, x + dx, y + dy, z + dz, wall(d));
                 }
             }
             put(w, x + dx, y + 5, z + dz, roof(d));
