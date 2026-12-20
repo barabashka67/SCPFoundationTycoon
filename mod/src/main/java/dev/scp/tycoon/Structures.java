@@ -54,18 +54,20 @@ public final class Structures {
                     w.setBlockState(o.add(x, y, z), s, F);
     }
 
-    /** Выравнивает площадку 89×89 (вниз 5, вверх 14), чтобы база не оказалась в горе/воздухе/воде. */
+    /** Создаёт подземный уровень: пол, выемку, перекрытие и входной шахтный узел. Поверхность не срезается. */
     public static void level(ServerWorld w, BlockPos o) {
-        BlockState dirt = Blocks.DIRT.getDefaultState(), stone = Blocks.STONE.getDefaultState(), grass = Blocks.GRASS_BLOCK.getDefaultState();
-        for (int x = -44; x <= 44; x++)
-            for (int z = -44; z <= 44; z++) {
-                for (int y = -5; y < 0; y++) w.setBlockState(o.add(x, y, z), y < -2 ? stone : dirt, F);
-                w.setBlockState(o.add(x, 0, z), grass, F);
-                for (int y = 1; y <= 14; y++) {
-                    BlockPos p = o.add(x, y, z);
-                    if (!w.getBlockState(p).isAir()) w.setBlockState(p, AIR, F);
-                }
-            }
+        BlockState stone = Blocks.DEEPSLATE_BRICKS.getDefaultState();
+        BlockState floor = Blocks.REINFORCED_DEEPSLATE.getDefaultState();
+        fill(w, o, -44, -3, -44, 44, -1, 44, stone);
+        fill(w, o, -44, 0, -44, 44, 0, 44, floor);
+        fill(w, o, -43, 1, -43, 43, 10, 43, AIR);
+        fill(w, o, -44, 11, -44, 44, 11, 44, Blocks.DEEPSLATE_TILES.getDefaultState());
+        // Входной вертикальный шахтный коридор с защищённым люком наверху.
+        fill(w, o, -3, 1, 40, 3, 11, 44, AIR);
+        fill(w, o, -4, 1, 40, -4, 10, 44, Blocks.IRON_BLOCK.getDefaultState());
+        fill(w, o, 4, 1, 40, 4, 10, 44, Blocks.IRON_BLOCK.getDefaultState());
+        fill(w, o, -3, 11, 40, 3, 11, 44, Blocks.IRON_BLOCK.getDefaultState());
+        fill(w, o, -2, 12, 41, 2, 12, 43, Blocks.IRON_TRAPDOOR.getDefaultState());
     }
 
     // ---------- здание-коробка ----------
@@ -189,6 +191,39 @@ public final class Structures {
             }
             set(w, o, sx, 8, sz, ModBlocks.INDUSTRIAL_LIGHT.getDefaultState());
             fill(w, o, sx, 1, sz, sx, 6, sz, AIR);
+        }
+        // Наземный периметр маскировки и обороны: ограждение, КПП, прожекторы и сторожевые посты.
+        int surface = 12;
+        BlockState fence = Blocks.IRON_BARS.getDefaultState();
+        fill(w, o, -44, surface, -44, 44, surface + 1, -44, p.wall);
+        fill(w, o, -44, surface, 44, -4, surface + 1, 44, p.wall);
+        fill(w, o, 4, surface, 44, 44, surface + 1, 44, p.wall);
+        fill(w, o, -44, surface, -44, -44, surface + 1, 44, p.wall);
+        fill(w, o, 44, surface, -44, 44, surface + 1, 44, p.wall);
+        fill(w, o, -3, surface, 44, 3, surface, 44, Blocks.IRON_BLOCK.getDefaultState());
+        for (int i = -44; i <= 44; i += 8) {
+            fill(w, o, i, surface + 2, -44, i, surface + 5, -44, fence);
+            fill(w, o, i, surface + 2, 44, i, surface + 5, 44, fence);
+            fill(w, o, -44, surface + 2, i, -44, surface + 5, i, fence);
+            fill(w, o, 44, surface + 2, i, 44, surface + 5, i, fence);
+            set(w, o, i, surface + 6, -44, ModBlocks.INDUSTRIAL_LIGHT.getDefaultState());
+            set(w, o, i, surface + 6, 44, ModBlocks.INDUSTRIAL_LIGHT.getDefaultState());
+        }
+        // Наземная будка КПП и две наблюдательные позиции.
+        building(w, o, -7, surface, 7, surface + 8, 4, 'S', p);
+        set(w, o, 0, surface + 1, surface + 4, ModBlocks.SECURITY_CAMERA.getDefaultState());
+        for (int tx : new int[]{-36, 36}) {
+            fill(w, o, tx - 2, surface, -36, tx + 2, surface + 5, -32, p.wall);
+            fill(w, o, tx - 1, surface + 6, -35, tx + 1, surface + 6, -33, p.trim);
+            set(w, o, tx, surface + 7, -34, ModBlocks.INDUSTRIAL_LIGHT.getDefaultState());
+        }
+        // Коридорная сеть связывает центральный узел с каждым сектором.
+        fill(w, o, -2, 0, -19, 2, 0, 42, p.floor);
+        fill(w, o, -2, 1, -19, -2, 3, 42, p.wall);
+        fill(w, o, 2, 1, -19, 2, 3, 42, p.wall);
+        for (int z : new int[]{-30, -12, 14, 30}) {
+            fill(w, o, -38, 0, z, -2, 0, z + 2, p.floor);
+            fill(w, o, 2, 0, z, 38, 0, z + 2, p.floor);
         }
         // штаб
         building(w, o, -9, -36, 9, -20, 5, 'S', p);
