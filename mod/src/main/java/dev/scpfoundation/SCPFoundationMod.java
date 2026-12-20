@@ -7,7 +7,6 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
 import net.minecraft.entity.EntityType;
-import net.minecraft.entity.SpawnReason;
 import net.minecraft.entity.passive.VillagerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -113,7 +112,7 @@ public final class SCPFoundationMod implements ModInitializer {
     private static void hire(ServerPlayerEntity player, ServerWorld world, FoundationData data, BlockPos p, String role, String title, int cost) {
         if (!data.spend(cost)) { noFunds(player); return; }
         data.hire(role);
-        VillagerEntity npc = EntityType.VILLAGER.create(world, SpawnReason.TRIGGERED);
+        VillagerEntity npc = EntityType.VILLAGER.create(world);
         if (npc != null) {
             npc.refreshPositionAndAngles(p.getX() + 0.5, p.getY(), p.getZ() + 0.5, 0, 0);
             npc.setCustomName(Text.literal(title + " №" + staffCount(data, role)));
