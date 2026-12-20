@@ -55,12 +55,15 @@ public final class RecoveryManager {
         }
         if(site==null) { data.log("Не удалось найти безопасную площадку для обнаружения. Попробуйте в другой местности."); return false; }
 
-        int pick=world.getRandom().nextInt(3);
-        Entity subject=switch(pick) {
-            case 0 -> ModEntities.SCP_173.create(world);
-            case 1 -> ModEntities.SCP_049.create(world);
-            default -> ModEntities.SCP_096.create(world);
+        EntityType<?>[] catalogue = {
+            ModEntities.SCP_173,ModEntities.SCP_049,ModEntities.SCP_096,
+            ModEntities.SCP_106,ModEntities.SCP_682,ModEntities.SCP_939,ModEntities.SCP_999,
+            ModEntities.SCP_008,ModEntities.SCP_035,ModEntities.SCP_131,ModEntities.SCP_076,
+            ModEntities.SCP_087_1,ModEntities.SCP_1048,ModEntities.SCP_1048_A,
+            ModEntities.SCP_457,ModEntities.SCP_3199,ModEntities.SCP_966,ModEntities.SCP_1507
         };
+        Entity subject=catalogue[world.getRandom().nextInt(catalogue.length)].create(world);
+        String anomalyId=subject==null?"unknown":subject.getType().toString().replace("scptycoon:scp_","");
         if(subject==null) { data.log("Ошибка формирования объекта обнаружения."); return false; }
         subject.refreshPositionAndAngles(site,world.getRandom().nextFloat()*360F,0F);
         subject.setInvulnerable(true);
@@ -77,7 +80,7 @@ public final class RecoveryManager {
             team.add(agent.getUuid());
         }
         MISSIONS.put(player.getUuid(),new Mission(player.getUuid(),subject.getUuid(),team));
-        data.log("ОБНАРУЖЕНИЕ: SCP-"+(pick==0?"173":pick==1?"049":"096")+" отмечен маяком. Группа захвата выдвинулась к координатам "+site.getX()+", "+site.getY()+", "+site.getZ()+".");
+        data.log("ОБНАРУЖЕНИЕ: SCP-"+anomalyId+" отмечен маяком. Группа захвата выдвинулась к координатам "+site.getX()+", "+site.getY()+", "+site.getZ()+".");
         player.sendMessage(net.minecraft.text.Text.literal("Обнаружен SCP. На карте операции отмечена светящаяся цель; группа захвата уже выехала."),false);
         return true;
     }
@@ -97,7 +100,8 @@ public final class RecoveryManager {
                 if(subject instanceof net.minecraft.entity.mob.MobEntity mob) mob.setAiDisabled(true);
                 subject.refreshPositionAndAngles(data.facilityX+12.5,data.facilityY+1,data.facilityZ+9.5,0,0);
                 data.euclid++;
-                data.scpArchive.add("SCP-"+(subject instanceof Scp173Entity?"173":subject instanceof Scp049Entity?"049":subject instanceof Scp096Entity?"096":"???")+" — доставлен группой захвата [Euclid]");
+                String recoveredId=subject.getType().toString().replace("scptycoon:scp_","");
+                data.scpArchive.add("SCP-"+recoveredId+" — доставлен группой захвата [класс уточняется]");
                 data.log("ОПЕРАЦИЯ ЗАВЕРШЕНА: объект доставлен в камеру содержания. +1 Euclid.");
                 ServerPlayerEntity owner=server.getPlayerManager().getPlayer(m.owner);
                 if(owner!=null) Net.sendState(owner,data,-1);
