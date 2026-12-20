@@ -12,9 +12,9 @@ import java.util.concurrent.ThreadLocalRandom;
 
 /** Всё состояние Фонда одного игрока + вся игровая логика (экономика, эксперименты, прорывы). */
 public class FoundationData {
-    public static final int CYCLE_TICKS = 400; // 1 "день" = 20 секунд
+    public static final int CYCLE_TICKS = 12000; // 1 игровой день = 10 минут
 
-    public long money = 100_000, lastIncome = 0, lastUpkeep = 0;
+    public long money = 75_000, lastIncome = 0, lastUpkeep = 0;
     public int staff = 0, dclass = 0, mtf = 0, security = 50, research = 0, level = 1, favor = 50;
     public int safe = 0, euclid = 0, keter = 0, day = 1, o5Cooldown = 0;
     public int experiments = 0, breaches = 0, dclassDead = 0;
@@ -44,22 +44,22 @@ public class FoundationData {
     private static final String[] KETER_N = {"SCP-106", "SCP-682", "SCP-3125", "SCP-2000", "SCP-610"};
 
     // ---------- лимиты и экономика ----------
-    public int capacity() { return 3 + 2 * level; }
-    public int maxStaff() { return 20 + 15 * level; }
-    public int maxDClass() { return 30 + 20 * level; }
-    public int maxMtf() { return 2 + 2 * level; }
+    public int capacity() { return 2 + level * 2; }
+    public int maxStaff() { return 8 + 8 * level; }
+    public int maxDClass() { return 8 + 10 * level; }
+    public int maxMtf() { return 1 + level; }
     public int anomalies() { return safe + euclid + keter; }
-    public long securityCost() { return 40_000L + security * 1_000L; }
-    public int levelCost() { return 40 * level * level; }
+    public long securityCost() { return 120_000L + security * 3_500L; }
+    public int levelCost() { return 60 * level * level; }
     public boolean spend(long cost) { return pay(cost); }
 
     public long income() {
-        long base = safe * 6_000L + euclid * 18_000L + keter * 50_000L;
+        long base = safe * 1_500L + euclid * 4_500L + keter * 12_000L;
         double scale = 1.0 + 0.15 * (level - 1) + staff * 0.004;
-        return (long) (base * scale) + 4_000;
+        return (long) (base * scale) + 2_500;
     }
     public long upkeep() {
-        return staff * 500L + dclass * 60L + mtf * 1_500L + anomalies() * 500L;
+        return staff * 1_200L + dclass * 180L + mtf * 4_000L + anomalies() * 1_500L;
     }
 
     public static String fmt(long v) { return String.format(Locale.US, "$%,d", v); }
@@ -97,21 +97,21 @@ public class FoundationData {
 
     private void hireDClass(int n) {
         if (dclass + n > maxDClass()) { log("Блок Класса-D переполнен (макс. " + maxDClass() + ")."); return; }
-        if (!pay(2_000L * n)) return;
+        if (!pay(8_000L * n)) return;
         dclass += n;
         log("Переведено заключённых в Класс-D: " + n);
     }
 
     private void hireStaff() {
         if (staff >= maxStaff()) { log("Штат заполнен (макс. " + maxStaff() + "). Повысьте уровень Фонда."); return; }
-        if (!pay(12_000)) return;
+        if (!pay(35_000)) return;
         staff++;
         log("Нанят новый сотрудник. Штат: " + staff);
     }
 
     private void hireMtf() {
         if (mtf >= maxMtf()) { log("Достигнут лимит отрядов МОГ (" + maxMtf() + ")."); return; }
-        if (!pay(100_000)) return;
+        if (!pay(400_000)) return;
         mtf++;
         log("Развёрнут отряд МОГ. Всего отрядов: " + mtf);
     }
@@ -126,7 +126,7 @@ public class FoundationData {
     private void buyAnomaly(int cls) {
         String[] names = cls == 0 ? SAFE_N : cls == 1 ? EUCLID_N : KETER_N;
         String cn = cls == 0 ? "Безопасный" : cls == 1 ? "Евклид" : "Кетер";
-        long cost = cls == 0 ? 60_000 : cls == 1 ? 200_000 : 700_000;
+        long cost = cls == 0 ? 90_000 : cls == 1 ? 350_000 : 1_500_000;
         int need = cls + 1;
         if (level < need) { log("Класс «" + cn + "» требует уровень Фонда " + need + "."); return; }
         if (anomalies() >= capacity()) { log("Нет свободных камер (" + capacity() + "). Повысьте уровень Фонда."); return; }
@@ -164,8 +164,10 @@ public class FoundationData {
     }
 
     private void upgradeLevel() {
-        if (level >= 5) { log("Достигнут максимальный уровень Фонда."); return; }
+        if (level >= 10) { log("Достигнут максимальный уровень Фонда."); return; }
         if (research < levelCost()) { log("Нужно " + levelCost() + " очков исследований."); return; }
+        long expansionCost = 150_000L * level * level;
+        if (!pay(expansionCost)) return;
         research -= levelCost();
         level++;
         log("Фонд расширен до уровня " + level + "! Новые камеры и лимиты персонала.");
@@ -182,7 +184,7 @@ public class FoundationData {
     }
 
     private void fieldExpedition() {
-        if (!pay(25_000)) return;
+        if (!pay(125_000)) return;
         List<String> available = new ArrayList<>();
         for (String entry : DISCOVERY_POOL) if (!scpArchive.contains(entry)) available.add(entry);
         if (available.isEmpty()) { money += 25_000; log("Все объекты каталога уже обнаружены."); return; }
@@ -194,9 +196,9 @@ public class FoundationData {
     }
 
     private void createCustomScp() {
-        if (research < 30) { log("Для создания собственного SCP нужно 30 ОИ."); return; }
-        if (!pay(50_000)) return;
-        research -= 30; customScpCount++;
+        if (research < 150) { log("Для создания собственного SCP нужно 150 ОИ."); return; }
+        if (!pay(300_000)) return;
+        research -= 150; customScpCount++;
         String name = CUSTOM_NAMES[ThreadLocalRandom.current().nextInt(CUSTOM_NAMES.length)];
         String cls = new String[]{"Safe","Euclid","Keter"}[ThreadLocalRandom.current().nextInt(3)];
         String entry = String.format(Locale.ROOT, "SCP-C%03d — %s [Кастомный / %s]", customScpCount, name, cls);
