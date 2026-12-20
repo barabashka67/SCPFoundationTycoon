@@ -6,6 +6,7 @@ import net.minecraft.block.Blocks;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
 import net.minecraft.world.Heightmap;
 
 /**
@@ -148,6 +149,30 @@ public final class FoundationBuilder {
                 spawn(world, ModEntities.SCIENTIST, px, d.facilityY + 1, pz);
             }
         }
+    }
+
+    public static int removeRecruits(ServerWorld world, FoundationData d, int role, int count) {
+        net.minecraft.entity.EntityType<? extends dev.scp.tycoon.entity.FoundationNpcEntity> type =
+                role == 2 ? ModEntities.CLASS_D : role == 1 ? ModEntities.GUARD : ModEntities.SCIENTIST;
+        Box area = new Box(d.facilityX - 96, d.facilityY - 24, d.facilityZ - 96,
+                d.facilityX + 112, d.facilityY + 32, d.facilityZ + 48);
+        java.util.List<? extends dev.scp.tycoon.entity.FoundationNpcEntity> candidates =
+                world.getEntitiesByType(type, area, entity -> true);
+        BlockPos center = new BlockPos(d.facilityX + 8, d.facilityY + 1, d.facilityZ + 6);
+        int removed = 0;
+        for (int i = 0; i < count && !candidates.isEmpty(); i++) {
+            dev.scp.tycoon.entity.FoundationNpcEntity nearest = null;
+            double best = Double.MAX_VALUE;
+            for (dev.scp.tycoon.entity.FoundationNpcEntity entity : candidates) {
+                if (entity.isRemoved()) continue;
+                double distance = entity.squaredDistanceTo(center.getX() + 0.5, center.getY(), center.getZ() + 0.5);
+                if (distance < best) { best = distance; nearest = entity; }
+            }
+            if (nearest == null) break;
+            nearest.discard();
+            removed++;
+        }
+        return removed;
     }
 
     private static void buildStarter(ServerWorld w, FoundationData d) {
