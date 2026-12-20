@@ -28,35 +28,7 @@ public class ScpTycoon implements ModInitializer {
         ModBlocks.register();
         Net.registerServer();
 
-        // Поиск SCP-173 в мире: аномалия может появиться в тёмных подземных местах.
-        ServerTickEvents.END_WORLD_TICK.register(world -> {
-            if (world.getTime() % 200L != 0L || world.getPlayers().isEmpty()) return;
-            if (world.getRandom().nextInt(70) != 0) return;
-            ServerPlayerEntity target = world.getPlayers().get(world.getRandom().nextInt(world.getPlayers().size()));
-            net.minecraft.util.math.BlockPos pos = null;
-            for (int attempt = 0; attempt < 12; attempt++) {
-                int dx = world.getRandom().nextBetween(-24, 24);
-                int dz = world.getRandom().nextBetween(-24, 24);
-                if (Math.abs(dx) + Math.abs(dz) < 10) continue;
-                int dy = target.getY() > world.getSeaLevel() ? -world.getRandom().nextBetween(8, 28) : world.getRandom().nextBetween(-6, 6);
-                net.minecraft.util.math.BlockPos candidate = target.getBlockPos().add(dx, dy, dz);
-                net.minecraft.util.math.BlockPos facilitySpawn = world.getSpawnPos();
-                // Random encounters must never materialize inside or beside the player's starting site.
-                if (candidate.getSquaredDistance(facilitySpawn) < 96.0D * 96.0D) continue;
-                if (candidate.getY() <= world.getBottomY() + 2 || candidate.getY() >= world.getTopY() - 2) continue;
-                if (world.getLightLevel(candidate) <= 7 && world.getBlockState(candidate).isAir()
-                        && world.getBlockState(candidate.up()).isAir()
-                        && world.getBlockState(candidate.down()).isSolidBlock(world, candidate.down())) {
-                    pos = candidate;
-                    break;
-                }
-            }
-            if (pos == null) return;
-            int anomalyRoll = world.getRandom().nextInt(3);
-            if (anomalyRoll == 0) ModEntities.SCP_173.spawn(world, pos, net.minecraft.entity.SpawnReason.EVENT);
-            else if (anomalyRoll == 1) ModEntities.SCP_049.spawn(world, pos, net.minecraft.entity.SpawnReason.EVENT);
-            else ModEntities.SCP_096.spawn(world, pos, net.minecraft.entity.SpawnReason.EVENT);
-        });
+        // SCP больше не появляются случайно. Поиск и эвакуация запускаются из консоли директора.
 
         // Экономический цикл
         ServerTickEvents.END_SERVER_TICK.register(server -> {
@@ -87,16 +59,7 @@ public class ScpTycoon implements ModInitializer {
                 d.welcomed = true;
                 d.log("Вы назначены Директором Фонда. Совет О5 ждёт результатов.");
                 p.getInventory().offerOrDrop(new ItemStack(ModBlocks.DIRECTOR_CONSOLE.asItem()));
-                p.getInventory().offerOrDrop(new ItemStack(ModBlocks.CONTAINMENT_CELL.asItem(), 4));
                 p.getInventory().offerOrDrop(new ItemStack(ModBlocks.RESEARCH_TERMINAL.asItem()));
-                p.getInventory().offerOrDrop(new ItemStack(ModBlocks.STEEL_PLATE.asItem(), 64));
-                p.getInventory().offerOrDrop(new ItemStack(ModBlocks.INDUSTRIAL_LIGHT.asItem(), 16));
-                p.getInventory().offerOrDrop(new ItemStack(ModBlocks.CCTV_CAMERA.asItem(), 4));
-                p.getInventory().offerOrDrop(new ItemStack(ModBlocks.CCTV_MONITOR.asItem(), 1));
-                p.getInventory().offerOrDrop(new ItemStack(ModBlocks.POWER_GENERATOR.asItem(), 1));
-                p.getInventory().offerOrDrop(new ItemStack(ModBlocks.SCIENTIST_SPAWN_EGG, 2));
-                p.getInventory().offerOrDrop(new ItemStack(ModBlocks.GUARD_SPAWN_EGG, 2));
-                p.getInventory().offerOrDrop(new ItemStack(ModBlocks.CLASS_D_SPAWN_EGG, 2));
                 st.markDirty();
                 p.sendMessage(Text.literal("Добро пожаловать, Директор. Нажмите K или ПКМ по Консоли Директора.").formatted(Formatting.RED), false);
             }
