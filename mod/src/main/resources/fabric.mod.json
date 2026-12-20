@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "scp_foundation_tycoon",
+  "version": "${version}",
+  "name": "SCP: Foundation Tycoon",
+  "description": "A dedicated single-player SCP Foundation management experience.",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.scpfoundation.SCPFoundationMod"],
+    "client": ["dev.scpfoundation.client.SCPFoundationClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
