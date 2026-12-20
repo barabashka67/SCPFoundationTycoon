@@ -1,62 +1,124 @@
 <Window x:Class="SCPFoundationLauncher.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="SCP FOUNDATION // LAUNCHER" Height="620" Width="980"
-        MinHeight="560" MinWidth="850" WindowStartupLocation="CenterScreen"
-        Background="#101214" Foreground="#E7E9EB">
-    <Grid Margin="28">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
-        </Grid.RowDefinitions>
-        <DockPanel>
+        Title="SCP FOUNDATION // LAUNCHER" Height="760" Width="1120"
+        MinHeight="680" MinWidth="980" WindowStartupLocation="CenterScreen"
+        Background="#0C0F12" Foreground="#E8EAED">
+    <Window.Resources>
+        <SolidColorBrush x:Key="Panel" Color="#171B20"/>
+        <SolidColorBrush x:Key="Muted" Color="#929BA5"/>
+        <SolidColorBrush x:Key="Red" Color="#C52B35"/>
+        <Style TargetType="Button">
+            <Setter Property="Foreground" Value="White"/><Setter Property="Background" Value="#282E35"/>
+            <Setter Property="BorderThickness" Value="0"/><Setter Property="Padding" Value="14,9"/>
+            <Setter Property="Cursor" Value="Hand"/><Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style TargetType="TabItem">
+            <Setter Property="Foreground" Value="#AEB6BF"/><Setter Property="Background" Value="#171B20"/>
+            <Setter Property="Padding" Value="22,13"/><Setter Property="FontSize" Value="14"/>
+        </Style>
+    </Window.Resources>
+    <Grid Margin="24">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <DockPanel Margin="0,0,0,18">
             <StackPanel>
-                <TextBlock Text="SCP FOUNDATION" FontSize="27" FontWeight="Bold" />
-                <TextBlock Text="TYCOON // CONTROLLED GAME ENVIRONMENT" Foreground="#A7ADB3" FontSize="11" Margin="1,4,0,0"/>
+                <TextBlock Text="SCP FOUNDATION" FontSize="27" FontWeight="Bold" Foreground="White"/>
+                <TextBlock Text="TYCOON // ЦЕНТР УПРАВЛЕНИЯ ФОНДОМ" Foreground="#929BA5" FontSize="11" Margin="1,4,0,0"/>
             </StackPanel>
             <Border DockPanel.Dock="Right" Background="#292022" CornerRadius="4" Padding="12,7" VerticalAlignment="Center">
-                <TextBlock Text="● SYSTEM OFFLINE" Foreground="#E46A70" FontWeight="SemiBold"/>
+                <TextBlock Text="● ALPHA 0.1.0" Foreground="#E46A70" FontWeight="SemiBold"/>
             </Border>
         </DockPanel>
-        <Grid Grid.Row="1" Margin="0,35,0,25">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="1.5*"/>
-                <ColumnDefinition Width="*"/>
-            </Grid.ColumnDefinitions>
-            <Border Background="#171A1D" CornerRadius="8" Padding="24" Margin="0,0,18,0">
-                <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="ОПЕРАЦИЯ: ОСНОВАНИЕ" Foreground="#E46A70" FontSize="12" FontWeight="Bold"/>
-                    <TextBlock Text="Фонд начинается&#10;с тебя." FontSize="38" FontWeight="Bold" Margin="0,15,0,12"/>
-                    <TextBlock Text="Построй комплекс, организуй персонал, обеспечь энергией объект и удерживай аномалии под контролем." TextWrapping="Wrap" Foreground="#A7ADB3" FontSize="15" LineHeight="24"/>
-                    <Button x:Name="LaunchButton" Content="ЗАПУСТИТЬ ФОНД" Height="54" Margin="0,28,0,0" Background="#A9232B" Foreground="White" BorderThickness="0" FontWeight="Bold" FontSize="15" Click="LaunchButton_Click"/>
-                    <TextBlock x:Name="StatusText" Text="Ожидание запуска" Foreground="#9AA1A8" Margin="0,12,0,0"/>
+        <TabControl Grid.Row="1" Background="#0C0F12" BorderThickness="0">
+            <TabItem Header="ГЛАВНАЯ">
+                <Grid Margin="0,16,0,0">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="1.5*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <Border Background="#171B20" CornerRadius="9" Padding="28" Margin="0,0,16,0">
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="ОПЕРАЦИЯ: ОСНОВАНИЕ" Foreground="#E46A70" FontSize="12" FontWeight="Bold"/>
+                            <TextBlock Text="Фонд начинается&#10;с тебя." FontSize="42" FontWeight="Bold" Margin="0,16,0,12"/>
+                            <TextBlock Text="Построй комплекс, найми персонал, исследуй аномалии и удерживай объект под контролем." TextWrapping="Wrap" Foreground="#A7ADB3" FontSize="15" LineHeight="24"/>
+                            <Button x:Name="LaunchButton" Content="ЗАПУСТИТЬ ФОНД" Height="58" Margin="0,30,0,0" Background="#B62530" FontSize="16" Click="LaunchButton_Click"/>
+                            <TextBlock x:Name="StatusText" Text="Ожидание запуска" Foreground="#9AA1A8" Margin="0,13,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+                    <StackPanel Grid.Column="1">
+                        <Border Background="#171B20" CornerRadius="9" Padding="22" Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Text="ИГРОВОЙ ПРОФИЛЬ" Foreground="#E46A70" FontWeight="Bold" FontSize="12"/>
+                                <TextBlock x:Name="PlayerNameText" Text="Локальный профиль" FontSize="21" Margin="0,12,0,3"/>
+                                <TextBlock Text="Minecraft Java • 1.21.1 • Fabric • Java 21" Foreground="#A7ADB3"/>
+                                <Button Content="Управлять скином" HorizontalAlignment="Left" Margin="0,16,0,0" Click="OpenSkinsTab_Click"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Background="#171B20" CornerRadius="9" Padding="22">
+                            <StackPanel>
+                                <TextBlock Text="СИСТЕМА ФОНДА" Foreground="#E46A70" FontWeight="Bold" FontSize="12"/>
+                                <TextBlock Text="Одиночный режим" FontSize="17" Margin="0,12,0,4"/>
+                                <TextBlock Text="Изолированная игровая папка" Foreground="#A7ADB3"/>
+                                <TextBlock Text="МУЛЬТИПЛЕЕР: ОТКЛЮЧЁН" Foreground="#E46A70" FontWeight="Bold" Margin="0,18,0,0"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Grid>
+            </TabItem>
+            <TabItem Header="СКИНЫ">
+                <Grid Margin="18">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="1.1*"/><ColumnDefinition Width="1.5*"/></Grid.ColumnDefinitions>
+                    <Border Background="#171B20" CornerRadius="9" Padding="22" Margin="0,0,16,0">
+                        <StackPanel>
+                            <TextBlock Text="ПРОФИЛЬ ИГРОКА" Foreground="#E46A70" FontWeight="Bold"/>
+                            <Border Background="#222830" Height="210" CornerRadius="8" Margin="0,16,0,12">
+                                <TextBlock Text="3D-ПРЕДПРОСМОТР&#10;БУДЕТ ДОБАВЛЕН" Foreground="#89939E" TextAlignment="Center" VerticalAlignment="Center" FontSize="15"/>
+                            </Border>
+                            <TextBlock x:Name="SkinFileText" Text="Скин не выбран" TextWrapping="Wrap" Foreground="#A7ADB3" Margin="0,0,0,14"/>
+                            <Button Content="ВЫБРАТЬ PNG-СКИН" Background="#B62530" Click="ChooseSkin_Click"/>
+                            <Button Content="ОТКРЫТЬ ПАПКУ СКИНОВ" Margin="0,9,0,0" Click="OpenSkinsFolder_Click"/>
+                        </StackPanel>
+                    </Border>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Text="КАТАЛОГ ОБЛИКОВ" FontSize="22" FontWeight="Bold"/>
+                        <TextBlock Text="Загружай PNG-скин формата Minecraft (64×64). Файл будет сохранён в папку профиля лаунчера." Foreground="#A7ADB3" TextWrapping="Wrap" Margin="0,8,0,18"/>
+                        <Border Background="#171B20" CornerRadius="8" Padding="18">
+                            <StackPanel>
+                                <TextBlock Text="СТАНДАРТНЫЕ ОБЛИКИ" Foreground="#E46A70" FontWeight="Bold"/>
+                                <TextBlock Text="• Сотрудник Фонда&#10;• Охранник объекта&#10;• Учёный&#10;• Технический персонал&#10;• D-класс" FontSize="15" LineHeight="27" Margin="0,12,0,0"/>
+                                <TextBlock Text="Пока это список будущих пресетов. Применение скина в игре требует подключения к игровому профилю Minecraft." Foreground="#929BA5" TextWrapping="Wrap" Margin="0,16,0,0"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Grid>
+            </TabItem>
+            <TabItem Header="МОДЕЛИ SCP">
+                <ScrollViewer Margin="18" VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <TextBlock Text="БИБЛИОТЕКА АНОМАЛИЙ" FontSize="22" FontWeight="Bold"/>
+                        <TextBlock Text="Каталог существ, которые планируется добавить в игровой мод. Карточки пока информационные: модели и поведение будут реализованы в ресурсах и коде мода." Foreground="#A7ADB3" TextWrapping="Wrap" Margin="0,8,0,18"/>
+                        <UniformGrid Columns="2">
+                            <Border Background="#171B20" CornerRadius="8" Padding="18" Margin="0,0,10,10"><StackPanel><TextBlock Text="SCP-173" Foreground="#E46A70" FontSize="18" FontWeight="Bold"/><TextBlock Text="Скульптура • Евклид" Margin="0,6,0,0"/><TextBlock Text="Основная аномалия первой альфы. Уникальное движение при отсутствии наблюдения." Foreground="#929BA5" TextWrapping="Wrap" Margin="0,8,0,0"/></StackPanel></Border>
+                            <Border Background="#171B20" CornerRadius="8" Padding="18" Margin="0,0,0,10"><StackPanel><TextBlock Text="SCP-096" Foreground="#E46A70" FontSize="18" FontWeight="Bold"/><TextBlock Text="Застенчивый • Евклид" Margin="0,6,0,0"/><TextBlock Text="Планируется отдельная модель, анимации и реакция на визуальный контакт." Foreground="#929BA5" TextWrapping="Wrap" Margin="0,8,0,0"/></StackPanel></Border>
+                            <Border Background="#171B20" CornerRadius="8" Padding="18" Margin="0,0,10,10"><StackPanel><TextBlock Text="SCP-106" Foreground="#E46A70" FontSize="18" FontWeight="Bold"/><TextBlock Text="Старик • Кетер" Margin="0,6,0,0"/><TextBlock Text="Планируются порталы, коррозия и камера содержания." Foreground="#929BA5" TextWrapping="Wrap" Margin="0,8,0,0"/></StackPanel></Border>
+                            <Border Background="#171B20" CornerRadius="8" Padding="18" Margin="0,0,0,10"><StackPanel><TextBlock Text="SCP-049" Foreground="#E46A70" FontSize="18" FontWeight="Bold"/><TextBlock Text="Чумной доктор • Евклид" Margin="0,6,0,0"/><TextBlock Text="Планируются уникальная модель, диалоги и взаимодействие с персоналом." Foreground="#929BA5" TextWrapping="Wrap" Margin="0,8,0,0"/></StackPanel></Border>
+                        </UniformGrid>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="НАСТРОЙКИ">
+                <StackPanel Margin="22" MaxWidth="700" HorizontalAlignment="Left">
+                    <TextBlock Text="ПАРАМЕТРЫ ЛАУНЧЕРА" FontSize="22" FontWeight="Bold" Margin="0,0,0,18"/>
+                    <TextBlock Text="Игровая папка" Foreground="#E46A70" FontWeight="Bold"/>
+                    <TextBlock Text="%LOCALAPPDATA%\SCPFoundationTycoon\game" Foreground="#A7ADB3" Margin="0,6,0,16"/>
+                    <TextBlock Text="Режим запуска" Foreground="#E46A70" FontWeight="Bold"/>
+                    <TextBlock Text="Только одиночная игра SCP: Foundation Tycoon" Foreground="#A7ADB3" Margin="0,6,0,16"/>
+                    <TextBlock Text="Учётная запись" Foreground="#E46A70" FontWeight="Bold"/>
+                    <TextBlock Text="Для полноценного запуска будет добавлен официальный вход через Microsoft. Пароли лаунчер не запрашивает и не хранит." Foreground="#A7ADB3" TextWrapping="Wrap" Margin="0,6,0,16"/>
+                    <Button Content="ОТКРЫТЬ ПАПКУ ИГРЫ" HorizontalAlignment="Left" Click="OpenGameFolder_Click"/>
                 </StackPanel>
-            </Border>
-            <StackPanel Grid.Column="1">
-                <Border Background="#171A1D" CornerRadius="8" Padding="20" Margin="0,0,0,14">
-                    <StackPanel>
-                        <TextBlock Text="КОНФИГУРАЦИЯ" Foreground="#E46A70" FontWeight="Bold" FontSize="12"/>
-                        <TextBlock Text="Minecraft Java 1.21.1" FontSize="17" Margin="0,12,0,4"/>
-                        <TextBlock Text="Fabric Loader • Java 21" Foreground="#A7ADB3"/>
-                        <Separator Background="#34393E" Margin="0,16"/>
-                        <TextBlock Text="РЕЖИМ" Foreground="#E46A70" FontWeight="Bold" FontSize="12"/>
-                        <TextBlock Text="Одиночный фонд" FontSize="16" Margin="0,10,0,3"/>
-                        <TextBlock Text="Изолированная игровая папка" Foreground="#A7ADB3"/>
-                    </StackPanel>
-                </Border>
-                <Border Background="#171A1D" CornerRadius="8" Padding="20">
-                    <StackPanel>
-                        <TextBlock Text="ПРОТОКОЛ ДОСТУПА" Foreground="#E46A70" FontWeight="Bold" FontSize="12"/>
-                        <TextBlock Text="Доступны только игровые функции SCP Foundation Tycoon." TextWrapping="Wrap" Margin="0,12,0,0" Foreground="#A7ADB3"/>
-                        <TextBlock Text="МУЛЬТИПЛЕЕР: ОТКЛЮЧЁН" Foreground="#E46A70" FontWeight="Bold" Margin="0,15,0,0"/>
-                    </StackPanel>
-                </Border>
-            </StackPanel>
-        </Grid>
-        <DockPanel Grid.Row="2">
+            </TabItem>
+        </TabControl>
+        <DockPanel Grid.Row="2" Margin="0,14,0,0">
             <TextBlock Text="SCP FOUNDATION // INTERNAL SOFTWARE" Foreground="#666E75" FontSize="10"/>
-            <TextBlock Text="ALPHA 0.1.0" Foreground="#666E75" FontSize="10" DockPanel.Dock="Right"/>
+            <TextBlock Text="ALPHA 0.1.0 • MINECRAFT 1.21.1" Foreground="#666E75" FontSize="10" DockPanel.Dock="Right"/>
         </DockPanel>
     </Grid>
 </Window>
