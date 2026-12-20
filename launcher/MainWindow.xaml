@@ -1,0 +1,62 @@
+<Window x:Class="SCPFoundationLauncher.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="SCP FOUNDATION // LAUNCHER" Height="620" Width="980"
+        MinHeight="560" MinWidth="850" WindowStartupLocation="CenterScreen"
+        Background="#101214" Foreground="#E7E9EB">
+    <Grid Margin="28">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <DockPanel>
+            <StackPanel>
+                <TextBlock Text="SCP FOUNDATION" FontSize="27" FontWeight="Bold" />
+                <TextBlock Text="TYCOON // CONTROLLED GAME ENVIRONMENT" Foreground="#A7ADB3" FontSize="11" Margin="1,4,0,0"/>
+            </StackPanel>
+            <Border DockPanel.Dock="Right" Background="#292022" CornerRadius="4" Padding="12,7" VerticalAlignment="Center">
+                <TextBlock Text="● SYSTEM OFFLINE" Foreground="#E46A70" FontWeight="SemiBold"/>
+            </Border>
+        </DockPanel>
+        <Grid Grid.Row="1" Margin="0,35,0,25">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.5*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Border Background="#171A1D" CornerRadius="8" Padding="24" Margin="0,0,18,0">
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="ОПЕРАЦИЯ: ОСНОВАНИЕ" Foreground="#E46A70" FontSize="12" FontWeight="Bold"/>
+                    <TextBlock Text="Фонд начинается&#10;с тебя." FontSize="38" FontWeight="Bold" Margin="0,15,0,12"/>
+                    <TextBlock Text="Построй комплекс, организуй персонал, обеспечь энергией объект и удерживай аномалии под контролем." TextWrapping="Wrap" Foreground="#A7ADB3" FontSize="15" LineHeight="24"/>
+                    <Button x:Name="LaunchButton" Content="ЗАПУСТИТЬ ФОНД" Height="54" Margin="0,28,0,0" Background="#A9232B" Foreground="White" BorderThickness="0" FontWeight="Bold" FontSize="15" Click="LaunchButton_Click"/>
+                    <TextBlock x:Name="StatusText" Text="Ожидание запуска" Foreground="#9AA1A8" Margin="0,12,0,0"/>
+                </StackPanel>
+            </Border>
+            <StackPanel Grid.Column="1">
+                <Border Background="#171A1D" CornerRadius="8" Padding="20" Margin="0,0,0,14">
+                    <StackPanel>
+                        <TextBlock Text="КОНФИГУРАЦИЯ" Foreground="#E46A70" FontWeight="Bold" FontSize="12"/>
+                        <TextBlock Text="Minecraft Java 1.21.1" FontSize="17" Margin="0,12,0,4"/>
+                        <TextBlock Text="Fabric Loader • Java 21" Foreground="#A7ADB3"/>
+                        <Separator Background="#34393E" Margin="0,16"/>
+                        <TextBlock Text="РЕЖИМ" Foreground="#E46A70" FontWeight="Bold" FontSize="12"/>
+                        <TextBlock Text="Одиночный фонд" FontSize="16" Margin="0,10,0,3"/>
+                        <TextBlock Text="Изолированная игровая папка" Foreground="#A7ADB3"/>
+                    </StackPanel>
+                </Border>
+                <Border Background="#171A1D" CornerRadius="8" Padding="20">
+                    <StackPanel>
+                        <TextBlock Text="ПРОТОКОЛ ДОСТУПА" Foreground="#E46A70" FontWeight="Bold" FontSize="12"/>
+                        <TextBlock Text="Доступны только игровые функции SCP Foundation Tycoon." TextWrapping="Wrap" Margin="0,12,0,0" Foreground="#A7ADB3"/>
+                        <TextBlock Text="МУЛЬТИПЛЕЕР: ОТКЛЮЧЁН" Foreground="#E46A70" FontWeight="Bold" Margin="0,15,0,0"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
+        <DockPanel Grid.Row="2">
+            <TextBlock Text="SCP FOUNDATION // INTERNAL SOFTWARE" Foreground="#666E75" FontSize="10"/>
+            <TextBlock Text="ALPHA 0.1.0" Foreground="#666E75" FontSize="10" DockPanel.Dock="Right"/>
+        </DockPanel>
+    </Grid>
+</Window>
