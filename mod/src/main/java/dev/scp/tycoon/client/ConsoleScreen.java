@@ -14,8 +14,8 @@ import java.util.List;
 
 /** Главное меню Фонда: всё управление через кнопки, без команд. */
 public class ConsoleScreen extends Screen {
-    private static final String[] TABS = {"Обзор", "Персонал", "Содержание", "Исследования", "Совет О5", "Журнал", "Архив SCP", "Объект"};
-    private static final int W = 400, H = 280;
+    private static final String[] TABS = {"Обзор", "Персонал", "Содержание", "Исследования", "Совет О5", "Журнал", "Архив SCP", "Объект", "Запуск"};
+    private static final int W = 430, H = 300;
     private int tab, px, py;
 
     public ConsoleScreen(int tab) {
@@ -32,7 +32,7 @@ public class ConsoleScreen extends Screen {
         for (int i = 0; i < TABS.length; i++) {
             int t = i;
             ButtonWidget b = ButtonWidget.builder(Text.literal(TABS[i]), bt -> { tab = t; clearAndInit(); })
-                    .dimensions(px + 8, py + 34 + i * 24, 92, 20).build();
+                    .dimensions(px + 8, py + 34 + i * 22, 100, 20).build();
             b.active = i != tab;
             addDrawableChild(b);
         }
@@ -71,6 +71,12 @@ public class ConsoleScreen extends Screen {
                 act(2, "Жилое крыло  $55K", 22);
                 act(3, "Улучшить питание  $90K+", 23);
                 act(4, "Сменить стиль  $15K", 24);
+            }
+            case 8 -> {
+                act(0, d.starterDDelivered ? "Класс-D доставлены" : "БЕСПЛАТНО: вертолёт +6", 30);
+                act(1, d.starterSectorBuilt ? "Сектор построен" : "БЕСПЛАТНО: первый сектор", 31);
+                act(2, d.starterWorkersHired ? "Сотрудники наняты" : "БЕСПЛАТНО: 3 сотрудника", 32);
+                act(3, d.starterCameraInstalled ? "CCTV установлена" : "БЕСПЛАТНО: первая CCTV", 33);
             }
             default -> { }
         }
@@ -166,6 +172,14 @@ public class ConsoleScreen extends Screen {
                     line(c, 6, "Улучшения физически достраивают комплекс рядом с базой.", 0xAAAAAA);
                     line(c, 7, "Смена стиля перекрашивает стены, пол и крышу.", 0xAAAAAA);
                 }
+                case 8 -> {
+                    line(c, 0, "ЗАПУСК ФОНДА — бесплатный стартовый пакет", 0xFFFFFF);
+                    line(c, 1, "1. Доставьте шесть заключённых вертолётом.", 0xDDDDDD);
+                    line(c, 2, "2. Постройте первый исследовательский сектор.", 0xDDDDDD);
+                    line(c, 3, "3. Нанимайте первых трёх сотрудников.", 0xDDDDDD);
+                    line(c, 4, "4. Установите первую камеру CCTV.", 0xDDDDDD);
+                    line(c, 5, "Все следующие закупки и расширения платные.", 0xAAAAAA);
+                }
                 default -> {
                     List<String> log = d.log;
                     for (int i = 0; i < 14 && i < log.size(); i++) {
@@ -174,7 +188,7 @@ public class ConsoleScreen extends Screen {
                     }
                 }
             }
-            if (tab != 5 && tab != 0 && tab != 6 && tab != 7 && !d.log.isEmpty()) {
+            if (tab != 5 && tab != 0 && tab != 6 && tab != 7 && tab != 8 && !d.log.isEmpty()) {
                 String last = d.log.get(d.log.size() - 1);
                 c.drawText(textRenderer, textRenderer.trimToWidth(last, 280), px + 112, py + H - 16, 0xE0A040, false);
             }
