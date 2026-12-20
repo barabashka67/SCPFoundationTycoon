@@ -14,8 +14,8 @@ import java.util.List;
 
 /** Главное меню Фонда: всё управление через кнопки, без команд. */
 public class ConsoleScreen extends Screen {
-    private static final String[] TABS = {"Обзор", "Персонал", "Содержание", "Исследования", "Совет О5", "Журнал", "Архив SCP"};
-    private static final int W = 400, H = 250;
+    private static final String[] TABS = {"Обзор", "Персонал", "Содержание", "Исследования", "Совет О5", "Журнал", "Архив SCP", "Объект"};
+    private static final int W = 400, H = 280;
     private int tab, px, py;
 
     public ConsoleScreen(int tab) {
@@ -64,6 +64,13 @@ public class ConsoleScreen extends Screen {
             case 6 -> {
                 act(0, "Полевая экспедиция  $25K", 11);
                 act(1, "Создать собственный SCP  $50K / 30 ОИ", 12);
+            }
+            case 7 -> {
+                act(0, "Восточное крыло  $85K", 20);
+                act(1, "Камера содержания  $65K", 21);
+                act(2, "Жилое крыло  $55K", 22);
+                act(3, "Улучшить питание  $90K+", 23);
+                act(4, "Сменить стиль  $15K", 24);
             }
             default -> { }
         }
@@ -148,6 +155,17 @@ public class ConsoleScreen extends Screen {
                         line(c, 4 + i, textRenderer.trimToWidth(entry, 278), entry.contains("Кастомный") ? 0xD9A7FF : 0xDDDDDD);
                     }
                 }
+                case 7 -> {
+                    String[] styles = {"Бетонный комплекс", "Индустриальная сталь", "Светлый лабораторный"};
+                    line(c, 0, "ОБЪЕКТ ФОНДА", 0xFFFFFF);
+                    line(c, 1, "Статус: " + (d.facilityBuilt ? "Построен" : "Не создан"), 0x55FF55);
+                    line(c, 2, "Уровень: " + d.level + "/5   Стиль: " + styles[Math.floorMod(d.facilityStyle, 3)], 0xDDDDDD);
+                    line(c, 3, "Крылья: исследовательское " + (d.eastWing > 0 ? "есть" : "нет") + ", жилое " + (d.staffWing > 0 ? "есть" : "нет"), 0xDDDDDD);
+                    line(c, 4, "Доп. камеры: " + d.extraChambers + "/5   Энергия: " + d.powerLevel + "/3", 0xDDDDDD);
+                    line(c, 5, "Баланс: " + FoundationData.fmt(d.money), 0x55FF55);
+                    line(c, 6, "Улучшения физически достраивают комплекс рядом с базой.", 0xAAAAAA);
+                    line(c, 7, "Смена стиля перекрашивает стены, пол и крышу.", 0xAAAAAA);
+                }
                 default -> {
                     List<String> log = d.log;
                     for (int i = 0; i < 14 && i < log.size(); i++) {
@@ -156,7 +174,7 @@ public class ConsoleScreen extends Screen {
                     }
                 }
             }
-            if (tab != 5 && tab != 0 && tab != 6 && !d.log.isEmpty()) {
+            if (tab != 5 && tab != 0 && tab != 6 && tab != 7 && !d.log.isEmpty()) {
                 String last = d.log.get(d.log.size() - 1);
                 c.drawText(textRenderer, textRenderer.trimToWidth(last, 280), px + 112, py + H - 16, 0xE0A040, false);
             }
