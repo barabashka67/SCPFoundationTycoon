@@ -42,7 +42,7 @@ public final class SCPFoundationMod implements ModInitializer {
             case 1 -> {
                 int size = payload.size();
                 if (size >= 5 && size <= 15 && data.spend(100 + size * 5)) {
-                    buildRoom(world, p, size);
+                    buildRoom(world, buildPosition(player, data), size);
                     player.sendMessage(Text.literal("§c[СТРОЙКА] §fКомната " + size + "×" + size + " готова. Остаток: §e" + data.credits()), false);
                 } else noFunds(player);
             }
@@ -53,7 +53,7 @@ public final class SCPFoundationMod implements ModInitializer {
             case 6 -> hire(player, world, data, p, "dclass", "Подопытный D-класса", 50);
             case 7 -> {
                 if (data.spend(100)) {
-                    buildOperationArea(world, p);
+                    buildOperationArea(world, buildPosition(player, data));
                     data.operationCompleted();
                     data.addResearch(15);
                     player.sendMessage(Text.literal("§6[ОПЕРАЦИЯ ЗАВЕРШЕНА] §fУчебная операция выполнена. Награда: §a350 кредитов§f, исследование +15. Всего операций: " + data.completedOperations()), false);
@@ -61,26 +61,26 @@ public final class SCPFoundationMod implements ModInitializer {
             }
             case 8 -> {
                 if (data.spend(350)) {
-                    buildCouncilRoom(world, p);
+                    buildCouncilRoom(world, buildPosition(player, data));
                     player.sendMessage(Text.literal("§5[СОВЕТ O5] §fЗал заседаний Совета O5 построен."), false);
                 } else noFunds(player);
             }
             case 9 -> {
                 if (data.spend(250)) {
-                    buildResearchLab(world, p);
+                    buildResearchLab(world, buildPosition(player, data));
                     data.addResearch(10);
                     player.sendMessage(Text.literal("§b[ИССЛЕДОВАНИЯ] §fЛаборатория построена. Очки исследований: " + data.research()), false);
                 } else noFunds(player);
             }
             case 10 -> {
                 if (data.spend(300)) {
-                    buildGenerator(world, p);
+                    buildGenerator(world, buildPosition(player, data));
                     player.sendMessage(Text.literal("§e[ЭНЕРГЕТИКА] §fГенератор установлен. Энергосистема объекта готова к расширению."), false);
                 } else noFunds(player);
             }
             case 11 -> {
                 if (data.spend(220)) {
-                    buildContainment(world, p);
+                    buildContainment(world, buildPosition(player, data));
                     player.sendMessage(Text.literal("§c[СОДЕРЖАНИЕ] §fКамера SCP-173 подготовлена. Сама аномалия пока представлена макетом камеры."), false);
                 } else noFunds(player);
             }
@@ -107,6 +107,11 @@ public final class SCPFoundationMod implements ModInitializer {
             }
             default -> player.sendMessage(Text.literal("§c[ФОНД] §fНеизвестное действие меню."), false);
         }
+    }
+
+    private static BlockPos buildPosition(ServerPlayerEntity player, FoundationData data) {
+        int index = data.allocateBuildingIndex();
+        return player.getBlockPos().add(4 + (index % 4) * 18, 0, 4 + (index / 4) * 18);
     }
 
     private static void hire(ServerPlayerEntity player, ServerWorld world, FoundationData data, BlockPos p, String role, String title, int cost) {
