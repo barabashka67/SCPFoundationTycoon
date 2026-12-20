@@ -28,16 +28,24 @@ public class ScpTycoon implements ModInitializer {
         // Поиск SCP-173 в мире: аномалия может появиться в тёмных подземных местах.
         ServerTickEvents.END_WORLD_TICK.register(world -> {
             if (world.getTime() % 200L != 0L || world.getPlayers().isEmpty()) return;
-            if (world.getRandom().nextInt(900) != 0) return;
+            if (world.getRandom().nextInt(70) != 0) return;
             ServerPlayerEntity target = world.getPlayers().get(world.getRandom().nextInt(world.getPlayers().size()));
-            int dx = world.getRandom().nextBetween(-28, 28);
-            int dz = world.getRandom().nextBetween(-28, 28);
-            if (Math.abs(dx) + Math.abs(dz) < 12) return;
-            net.minecraft.util.math.BlockPos pos = target.getBlockPos().add(dx, 0, dz);
-            pos = world.getTopPosition(net.minecraft.world.Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, pos);
-            if (world.getLightLevel(pos) > 7 || !world.getBlockState(pos).isAir()
-                    || !world.getBlockState(pos.up()).isAir()
-                    || !world.getBlockState(pos.down()).isSolidBlock(world, pos.down())) return;
+            net.minecraft.util.math.BlockPos pos = null;
+            for (int attempt = 0; attempt < 12; attempt++) {
+                int dx = world.getRandom().nextBetween(-24, 24);
+                int dz = world.getRandom().nextBetween(-24, 24);
+                if (Math.abs(dx) + Math.abs(dz) < 10) continue;
+                int dy = target.getY() > world.getSeaLevel() ? -world.getRandom().nextBetween(8, 28) : world.getRandom().nextBetween(-6, 6);
+                net.minecraft.util.math.BlockPos candidate = target.getBlockPos().add(dx, dy, dz);
+                if (candidate.getY() <= world.getBottomY() + 2 || candidate.getY() >= world.getTopY() - 2) continue;
+                if (world.getLightLevel(candidate) <= 7 && world.getBlockState(candidate).isAir()
+                        && world.getBlockState(candidate.up()).isAir()
+                        && world.getBlockState(candidate.down()).isSolidBlock(world, candidate.down())) {
+                    pos = candidate;
+                    break;
+                }
+            }
+            if (pos == null) return;
             int anomalyRoll = world.getRandom().nextInt(3);
             if (anomalyRoll == 0) ModEntities.SCP_173.spawn(world, pos, net.minecraft.entity.SpawnReason.EVENT);
             else if (anomalyRoll == 1) ModEntities.SCP_049.spawn(world, pos, net.minecraft.entity.SpawnReason.EVENT);
