@@ -253,12 +253,13 @@ public final class FoundationBuilder {
             ensureStarter(world, d);
         }
         int x = d.facilityX, y = d.facilityY, z = d.facilityZ;
-        if (action >= 30 && action <= 33) {
+        if (action >= 30 && action <= 34) {
             switch(action) {
                 case 30 -> { if(d.starterDDelivered){d.log("Первая партия класса-D уже доставлена.");return;} deliverStarterClassD(player,d); }
                 case 31 -> { if(d.starterSectorBuilt){d.log("Первый сектор уже построен.");return;} buildModule(world,d,x+17,z+2,9,9); put(world,x+21,y+1,z+4,ModBlocks.LABORATORY); put(world,x+23,y+1,z+4,ModBlocks.ANOMALY_SCANNER); d.eastWing=1; d.starterSectorBuilt=true; d.log("Бесплатно открыт первый исследовательский сектор."); }
                 case 32 -> { if(d.starterWorkersHired){d.log("Стартовые сотрудники уже наняты.");return;} for(int i=0;i<3;i++) spawn(world,ModEntities.SCIENTIST,x+2.5+i,y+1,z+3.5); d.staff+=3; d.starterWorkersHired=true; d.log("Бесплатно наняты первые три сотрудника Фонда."); }
                 case 33 -> { if(d.starterCameraInstalled){d.log("Первая камера CCTV уже установлена.");return;} put(world,x+10,y+3,z+8,ModBlocks.CCTV_CAMERA); put(world,x+12,y+1,z+8,ModBlocks.CCTV_MONITOR); d.starterCameraInstalled=true; d.log("Первая камера CCTV установлена бесплатно."); }
+                case 34 -> { if(!d.spend(30_000)) return; if(!RecoveryManager.start(player,d)) d.money+=30_000; }
             }
             return;
         }
