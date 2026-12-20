@@ -1,13 +1,14 @@
 """SCP: Foundation Tycoon Launcher — запускает ТОЛЬКО встроенный мод (Fabric 1.20.1)."""
-import hashlib, json, os, subprocess, sys, time, urllib.request, uuid, shutil
+import hashlib, json, os, subprocess, sys, time, urllib.request, uuid, shutil, math
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QThread, Signal, QPoint, QRectF, QTimer
 from PySide6.QtGui import (QColor, QFont, QImage, QLinearGradient, QPainter, QPixmap, QIcon, QBrush, QPen, QPolygonF)
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit,
                                QMessageBox, QProgressBar, QPushButton, QSlider, QStackedWidget, QVBoxLayout, QWidget,
-                               QButtonGroup)
+                               QButtonGroup, QPlainTextEdit, QGraphicsDropShadowEffect)
 from PySide6.QtCore import QPointF
+from PySide6.QtSvg import QSvgRenderer
 
 import minecraft_launcher_lib as mll
 
@@ -222,44 +223,29 @@ def logo_pixmap(size, color=None):
 
 
 class Banner(QWidget):
-    """Рисованный баннер: ночной комплекс Фонда."""
+    """Animated terminal hero with transparent SCP artwork."""
     def __init__(self):
-        super().__init__()
-        self.setFixedHeight(170)
-
+        super().__init__(); self.setFixedHeight(184); self.frame=0
+        self.art=QSvgRenderer(str(res_path("assets/scp173.svg")))
+        self.timer=QTimer(self); self.timer.timeout.connect(self.tick); self.timer.start(40)
+    def tick(self): self.frame+=1; self.update()
     def paintEvent(self, _):
-        p = QPainter(self)
-        p.setRenderHint(QPainter.Antialiasing)
-        w, h = self.width(), self.height()
-        g = QLinearGradient(0, 0, 0, h)
-        g.setColorAt(0, QColor("#15131c")); g.setColorAt(1, QColor("#08080b"))
-        p.fillRect(self.rect(), g)
-        p.setOpacity(0.18)
-        p.drawPixmap(w - 170, 4, logo_pixmap(150))
-        p.setOpacity(1)
-        # силуэты зданий
-        p.setPen(Qt.NoPen)
-        import random
-        rnd = random.Random(5)
-        x = 0
-        while x < w:
-            bw, bh = rnd.randint(28, 60), rnd.randint(40, 100)
-            p.setBrush(QColor(18, 18, 24))
-            p.drawRect(x, h - bh, bw, bh)
-            if rnd.random() < 0.35:
-                p.setBrush(QColor(210, 30, 30)); p.drawEllipse(x + bw // 2 - 2, h - bh - 6, 4, 4)
-            for _ in range(3):
-                p.setBrush(QColor(230, 235, 255, 120))
-                p.drawRect(x + rnd.randint(3, max(4, bw - 6)), h - bh + rnd.randint(6, max(7, bh - 8)), 3, 2)
-            x += bw + 2
-        # заголовок
-        f = QFont("Arial Black", 26); f.setBold(True)
-        p.setFont(f)
-        p.setPen(QColor("#e8e8ee")); p.drawText(22, 62, "SCP: FOUNDATION")
-        p.setPen(QColor("#e0261b")); f.setPointSize(34); p.setFont(f); p.drawText(22, 104, "TYCOON")
-        f2 = QFont("Segoe UI", 9); p.setFont(f2); p.setPen(QColor("#c9c9d2"))
-        p.drawText(22, 130, "Постройте свой Фонд SCP, содержите аномалии")
-        p.drawText(22, 146, "и станьте настоящим директором!")
+        p=QPainter(self); p.setRenderHint(QPainter.Antialiasing); w,h=self.width(),self.height()
+        g=QLinearGradient(0,0,w,h); g.setColorAt(0,QColor("#17191b")); g.setColorAt(.6,QColor("#0a0d0e")); g.setColorAt(1,QColor("#21100f"))
+        p.setPen(Qt.NoPen); p.setBrush(g); p.drawRoundedRect(self.rect(),9,9)
+        p.setPen(QPen(QColor("#34383b"),1)); p.setBrush(Qt.NoBrush); p.drawRoundedRect(QRectF(1,1,w-2,h-2),9,9)
+        p.setPen(QPen(QColor(180,190,195,13),1))
+        for x in range(12,w,24): p.drawLine(x,0,x,h)
+        for y in range(12,h,24): p.drawLine(0,y,w,y)
+        p.setPen(QPen(QColor("#d52c24"),2)); p.drawLine(18,18,58,18)
+        p.setPen(QColor("#aeb5b8")); p.setFont(QFont("Consolas",8)); p.drawText(20,37,"SITE-19 // DIRECTOR TERMINAL")
+        p.setPen(QColor("#f0f0ed")); p.setFont(QFont("Consolas",23,QFont.Bold)); p.drawText(20,83,"SCP FOUNDATION")
+        p.setPen(QColor("#e04438")); p.setFont(QFont("Consolas",25,QFont.Bold)); p.drawText(20,116,"TYCOON")
+        p.setPen(QColor("#aab0b2")); p.setFont(QFont("Consolas",9)); p.drawText(21,143,"> CONTAIN. RESEARCH. EXPAND.")
+        p.setPen(QColor("#6c777a")); p.drawText(21,164,"SYSTEM READY / BUILD "+APP_VERSION)
+        phase=self.frame*.045; x=w-220+math.sin(phase)*7; y=5+math.sin(phase*.65)*3
+        p.save(); p.translate(x+100,y+88); p.rotate(math.sin(phase)*2.2); self.art.render(p,QRectF(-94,-88,188,176)); p.restore()
+        p.setBrush(QColor("#e13b30" if (self.frame//18)%2==0 else "#7e201b")); p.setPen(Qt.NoPen); p.drawEllipse(w-24,17,7,7); p.end()
 
 
 def face_pixmap(path: Path, scale=8):
@@ -348,7 +334,7 @@ class Launcher(QWidget):
         head.addLayout(t); sl.addLayout(head)
         self.pages = QStackedWidget()
         self.navgroup = QButtonGroup(self)
-        for i, name in enumerate(["Главная", "Скины", "Настройки", "О проекте"]):
+        for i, name in enumerate(["Главная", "Скины", "Настройки", "О проекте", "Терминал"]):
             b = QPushButton(name); b.setObjectName("nav"); b.setCheckable(True); b.setCursor(Qt.PointingHandCursor)
             self.navgroup.addButton(b, i); sl.addWidget(b)
             b.clicked.connect(lambda _, k=i: self.pages.setCurrentIndex(k))
@@ -372,6 +358,7 @@ class Launcher(QWidget):
         self.pages.addWidget(self.page_skins())
         self.pages.addWidget(self.page_settings())
         self.pages.addWidget(self.page_about())
+        self.pages.addWidget(self.page_terminal())
 
         # ---- запуск
         bottom = QHBoxLayout(); bottom.setSpacing(12)
@@ -384,6 +371,7 @@ class Launcher(QWidget):
         bottom.addWidget(sc, 2)
         right.addLayout(bottom)
         rl.addLayout(right, 1)
+        glow = QGraphicsDropShadowEffect(self.play); glow.setBlurRadius(26); glow.setOffset(0,0); glow.setColor(QColor(210,42,31,125)); self.play.setGraphicsEffect(glow)
         self.refresh_profile()
 
     # ---------- страницы
@@ -491,6 +479,34 @@ class Launcher(QWidget):
         cl.addWidget(label(f"Версия лаунчера {APP_VERSION}  ·  Minecraft {MC_VERSION}  ·  Fabric", "muted"))
         l.addWidget(c); l.addStretch()
         return w
+
+
+    def page_terminal(self):
+        w=QWidget(); l=QVBoxLayout(w); l.setContentsMargins(0,0,0,0); l.setSpacing(8)
+        l.addWidget(label("DIRECTOR CONSOLE / COMMAND INTERFACE","h"))
+        self.term_output=QPlainTextEdit(); self.term_output.setObjectName("terminal"); self.term_output.setReadOnly(True); self.term_output.setMaximumBlockCount(500)
+        self.term_output.appendPlainText("SCP FOUNDATION // SITE-19\nSecure terminal initialized.\nType 'help' to list available commands.\n")
+        l.addWidget(self.term_output,1)
+        row=QHBoxLayout(); prompt=label("director@site-19:~$"); prompt.setStyleSheet("color:#e04a3e;font-family:Consolas,monospace;font-weight:bold"); row.addWidget(prompt)
+        self.term_input=QLineEdit(); self.term_input.setObjectName("terminalInput"); self.term_input.setPlaceholderText("Введите команду…"); self.term_input.returnPressed.connect(self.run_terminal_command); row.addWidget(self.term_input,1)
+        l.addLayout(row); l.addWidget(label("help · status · launch · open · repair · version · clear","muted")); return w
+
+    def terminal_write(self, message):
+        self.term_output.appendPlainText(message)
+
+    def run_terminal_command(self):
+        command=self.term_input.text().strip(); self.term_input.clear()
+        if not command: return
+        self.terminal_write("director@site-19:~$ "+command); cmd=command.lower()
+        if cmd=="help": self.terminal_write("help — команды\nstatus — состояние\nlaunch — запуск игры\nopen — папка игры\nrepair — восстановление\nversion — версии\nclear — очистить журнал")
+        elif cmd=="status": self.terminal_write("STATUS: READY\nMinecraft: "+MC_VERSION+"\nProfile: "+self.cfg.get("nick","Director")+"\nLaunches: "+str(self.cfg.get("launches",0)))
+        elif cmd=="launch": self.terminal_write("[BOOT] Starting Foundation environment…"); self.launch()
+        elif cmd=="open": self.terminal_write("[FS] Opening game directory…"); self.open_dir()
+        elif cmd=="repair": self.terminal_write("[MAINTENANCE] Repair requested."); self.repair()
+        elif cmd=="version": self.terminal_write("SCP FOUNDATION TYCOON "+APP_VERSION+" / MINECRAFT "+MC_VERSION+" / FABRIC")
+        elif cmd=="clear": self.term_output.clear()
+        else: self.terminal_write("ERROR: unknown command. Type 'help'.")
+
 
     # ---------- логика
     def set(self, k, v):
