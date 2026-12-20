@@ -27,7 +27,9 @@ public class FoundationNpcEntity extends ZombieEntity {
     protected void initGoals() {
         if (isGuard()) {
             this.goalSelector.add(1, new MeleeAttackGoal(this, 1.15D, true));
-            this.targetSelector.add(1, new ActiveTargetGoal<>(this, HostileEntity.class, true));
+            this.targetSelector.add(1, new ActiveTargetGoal<>(this, Scp173Entity.class, true));
+            this.targetSelector.add(2, new ActiveTargetGoal<>(this, Scp049Entity.class, true));
+            this.targetSelector.add(3, new ActiveTargetGoal<>(this, Scp096Entity.class, true));
         }
         this.goalSelector.add(6, new WanderAroundFarGoal(this, isGuard() ? 0.75D : 0.55D));
         this.goalSelector.add(7, new LookAtEntityGoal(this, PlayerEntity.class, 10.0F));
