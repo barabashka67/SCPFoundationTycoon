@@ -63,7 +63,7 @@ public final class RecoveryManager {
             ModEntities.SCP_457,ModEntities.SCP_3199,ModEntities.SCP_966,ModEntities.SCP_1507
         };
         Entity subject=catalogue[world.getRandom().nextInt(catalogue.length)].create(world);
-        String anomalyId=subject==null?"unknown":subject.getType().toString().replace("scptycoon:scp_","");
+        String anomalyId=subject==null?"unknown":net.minecraft.registry.Registries.ENTITY_TYPE.getId(subject.getType()).getPath().replace("scp_","");
         if(subject==null) { data.log("Ошибка формирования объекта обнаружения."); return false; }
         subject.refreshPositionAndAngles(site,world.getRandom().nextFloat()*360F,0F);
         subject.setInvulnerable(true);
