@@ -6,7 +6,7 @@ Minecraft Java 1.21.1 • Fabric • Java 21 • Singleplayer
 1. Install the Fabric Loader for Minecraft 1.21.1 and Fabric API 0.116.0+1.21.1.
 2. Put the mod JAR from the GitHub Actions artifact into your instance's `mods` folder.
 3. Launch Minecraft with Fabric 1.21.1 and create/open a singleplayer world.
-4. On joining a local world, the mod attempts to create the starter Foundation compound automatically.
+4. After entering a local world, type `/scp start` once in chat to create the starter Foundation compound.
 5. If automatic setup did not run, type `/scp start` in chat.
 
 ## Alpha features
