@@ -1,4 +1,4 @@
-"""Генерирует текстуры/модели блоков мода и логотип. Запуск: python tools/gen_assets.py"""
+"""Generate all SCP Foundation Tycoon block textures, blockstates, models, loot tables and launcher logo."""
 import json, math, random
 from pathlib import Path
 from PIL import Image, ImageDraw
@@ -12,118 +12,80 @@ def noise(img, amt):
     px = img.load()
     for x in range(img.width):
         for y in range(img.height):
-            r, g, b, a = px[x, y]
-            d = random.randint(-amt, amt)
-            px[x, y] = (max(0, min(255, r + d)), max(0, min(255, g + d)), max(0, min(255, b + d)), a)
+            r,g,b,a = px[x,y]; d=random.randint(-amt,amt)
+            px[x,y]=(max(0,min(255,r+d)),max(0,min(255,g+d)),max(0,min(255,b+d)),a)
 
-def steel():
-    im = Image.new("RGBA", (16, 16), (92, 96, 102, 255)); noise(im, 6); d = ImageDraw.Draw(im)
-    d.rectangle([0, 0, 15, 15], outline=(52, 55, 60, 255))
-    d.rectangle([1, 1, 14, 14], outline=(118, 122, 130, 255))
-    for x, y in [(2, 2), (13, 2), (2, 13), (13, 13)]:
-        im.putpixel((x, y), (160, 165, 172, 255))
+def tile(base, accent=None, pattern="plain"):
+    im=Image.new("RGBA",(16,16),base); noise(im,5); d=ImageDraw.Draw(im)
+    d.rectangle([0,0,15,15],outline=(max(0,base[0]-35),max(0,base[1]-35),max(0,base[2]-35),255))
+    if pattern=="grid":
+        for x in (4,8,12): d.line([x,1,x,14],fill=accent or (70,75,82,255))
+        for y in (4,8,12): d.line([1,y,14,y],fill=accent or (70,75,82,255))
+    elif pattern=="stripe":
+        for x in range(-16,32,6): d.line([x,0,x-16,16],fill=accent or (210,45,35,255),width=2)
+    elif pattern=="panel":
+        d.rectangle([2,2,13,13],outline=accent or (130,140,150,255),width=1)
+        d.rectangle([4,4,11,11],fill=(25,29,34,255))
+    elif pattern=="cross":
+        d.rectangle([6,2,9,13],fill=accent or (185,35,35,255)); d.rectangle([2,6,13,9],fill=accent or (185,35,35,255))
     return im
 
-def concrete():
-    im = Image.new("RGBA", (16, 16), (108, 108, 106, 255)); noise(im, 9); d = ImageDraw.Draw(im)
-    d.line([0, 8, 15, 8], fill=(80, 80, 79, 255)); d.line([8, 0, 8, 7], fill=(80, 80, 79, 255)); d.line([4, 9, 4, 15], fill=(80, 80, 79, 255))
-    return im
+def write(p,obj):
+    p.parent.mkdir(parents=True,exist_ok=True); p.write_text(json.dumps(obj,indent=2,ensure_ascii=False),encoding="utf-8")
 
-def hazard():
-    im = Image.new("RGBA", (16, 16)); px = im.load()
-    for x in range(16):
-        for y in range(16):
-            px[x, y] = (226, 182, 22, 255) if ((x + y) // 4) % 2 == 0 else (28, 28, 30, 255)
-    noise(im, 5); return im
-
-def console():
-    im = Image.new("RGBA", (16, 16), (34, 36, 40, 255)); noise(im, 4); d = ImageDraw.Draw(im)
-    d.rectangle([2, 2, 13, 10], fill=(6, 14, 10, 255), outline=(70, 74, 80, 255))
-    for i, w in enumerate([8, 5, 9, 6]):
-        d.line([3, 3 + i * 2, 3 + w, 3 + i * 2], fill=(60, 220, 110, 255))
-    for i in range(4): d.point((3 + i * 2, 12), fill=(200, 40, 30, 255) if i == 0 else (90, 94, 100, 255))
-    d.rectangle([9, 12, 13, 13], fill=(70, 74, 80, 255))
-    return im
-
-def terminal():
-    im = Image.new("RGBA", (16, 16), (30, 34, 42, 255)); noise(im, 4); d = ImageDraw.Draw(im)
-    d.rectangle([2, 2, 13, 11], fill=(8, 16, 32, 255), outline=(70, 80, 96, 255))
-    pts = [(3, 9), (5, 6), (7, 8), (9, 4), (12, 5)]
-    d.line(pts, fill=(90, 180, 255, 255))
-    d.line([3, 10, 12, 10], fill=(40, 80, 130, 255))
-    d.rectangle([5, 13, 10, 14], fill=(70, 80, 96, 255))
-    return im
-
-def cell():
-    im = steel(); d = ImageDraw.Draw(im)
-    d.rectangle([4, 3, 11, 12], fill=(14, 14, 16, 255), outline=(150, 28, 22, 255))
-    d.line([5, 5, 10, 5], fill=(40, 40, 44, 255)); d.line([5, 8, 10, 8], fill=(40, 40, 44, 255))
-    d.rectangle([7, 13, 8, 14], fill=(200, 40, 30, 255))
-    return im
-
-def light():
-    im = Image.new("RGBA", (16, 16), (250, 238, 190, 255)); d = ImageDraw.Draw(im)
-    d.rectangle([0, 0, 15, 15], outline=(70, 72, 76, 255)); d.rectangle([1, 1, 14, 14], outline=(180, 170, 130, 255))
-    d.line([8, 1, 8, 14], fill=(255, 252, 230, 255)); return im
-
-BLOCKS = {  # name: (texture fn, parent-type)
-    "steel_plate": (steel, "all"), "reinforced_concrete": (concrete, "all"), "hazard_stripes": (hazard, "all"),
-    "industrial_light": (light, "all"), "director_console": (console, "col"),
-    "research_terminal": (terminal, "col"), "containment_cell": (cell, "col"),
+BLOCKS = {
+"steel_plate":((92,96,102,255),(150,155,165,255),"grid","all"),
+"reinforced_concrete":((108,108,106,255),(80,80,79,255),"plain","all"),
+"hazard_stripes":((226,182,22,255),(28,28,30,255),"stripe","all"),
+"industrial_light":((245,232,185,255),(255,252,230,255),"panel","all"),
+"director_console":((34,36,40,255),(60,220,110,255),"panel","column"),
+"research_terminal":((30,34,42,255),(90,180,255,255),"panel","column"),
+"containment_cell":((65,68,74,255),(190,35,28,255),"panel","column"),
+"concrete_floor":((104,106,108,255),(75,78,82,255),"grid","all"),
+"concrete_wall":((112,113,110,255),(75,77,78,255),"plain","all"),
+"reinforced_glass":((65,110,125,210),(145,205,220,255),"panel","all"),
+"security_door":((55,60,68,255),(190,35,28,255),"stripe","all"),
+"class_d_cell":((75,67,62,255),(220,125,65,255),"panel","column"),
+"laboratory":((58,68,76,255),(80,175,220,255),"panel","column"),
+"power_generator":((54,59,64,255),(235,180,35,255),"panel","all"),
+"ventilation":((90,96,102,255),(150,155,165,255),"grid","all"),
+"medical_bay":((225,225,218,255),(190,35,35,255),"cross","column"),
+"cafeteria":((105,90,70,255),(210,175,105,255),"panel","all"),
+"guard_post":((50,56,64,255),(210,55,40,255),"panel","column"),
+"anomaly_scanner":((28,40,48,255),(80,220,190,255),"panel","column"),
+"scp_containment_frame":((48,52,60,255),(195,40,32,255),"stripe","all"),
 }
 NAMES = {
-    "steel_plate": ("Steel Plate", "Стальная плита"), "reinforced_concrete": ("Reinforced Concrete", "Армированный бетон"),
-    "hazard_stripes": ("Hazard Stripes", "Предупреждающие полосы"), "industrial_light": ("Industrial Light", "Промышленный светильник"),
-    "director_console": ("Director Console", "Консоль Директора"), "research_terminal": ("Research Terminal", "Исследовательский терминал"),
-    "containment_cell": ("Containment Cell", "Камера содержания"),
+"steel_plate":"Стальная плита","reinforced_concrete":"Армированный бетон","hazard_stripes":"Предупреждающие полосы","industrial_light":"Промышленный светильник",
+"director_console":"Консоль Директора","research_terminal":"Исследовательский терминал","containment_cell":"Камера содержания",
+"concrete_floor":"Бетонный пол","concrete_wall":"Бетонная стена","reinforced_glass":"Бронированное стекло","security_door":"Защитная дверь",
+"class_d_cell":"Камера Класса-D","laboratory":"Лаборатория","power_generator":"Генератор питания","ventilation":"Вентиляция",
+"medical_bay":"Медицинский блок","cafeteria":"Столовая","guard_post":"Пост охраны","anomaly_scanner":"Сканер аномалий","scp_containment_frame":"Каркас камеры SCP"
 }
+for name,(base,accent,pattern,kind) in BLOCKS.items():
+    TEX.mkdir(parents=True,exist_ok=True)
+    tile(base,accent,pattern).save(TEX/f"{name}.png")
+    write(RES/f"assets/scptycoon/blockstates/{name}.json",{"variants":{"":{"model":f"scptycoon:block/{name}"}}})
+    model={"parent":"minecraft:block/cube_column","textures":{"end":"scptycoon:block/steel_plate","side":f"scptycoon:block/{name}"}} if kind=="column" else {"parent":"minecraft:block/cube_all","textures":{"all":f"scptycoon:block/{name}"}}
+    write(RES/f"assets/scptycoon/models/block/{name}.json",model)
+    write(RES/f"assets/scptycoon/models/item/{name}.json",{"parent":f"scptycoon:block/{name}"})
+    write(RES/f"data/scptycoon/loot_tables/blocks/{name}.json",{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":f"scptycoon:{name}"}],"conditions":[{"condition":"minecraft:survives_explosion"}]}]})
+en={f"block.scptycoon.{n}":n.replace("_"," ").title() for n in BLOCKS}
+ru={f"block.scptycoon.{n}":v for n,v in NAMES.items()}
+for d,k,v in [(en,"key.scptycoon.console","Open Director Console"),(ru,"key.scptycoon.console","Открыть консоль Директора")]: d[k]=v
+en["key.categories.scptycoon"]="SCP: Foundation Tycoon"; ru["key.categories.scptycoon"]="SCP: Foundation Tycoon"
+write(RES/"assets/scptycoon/lang/en_us.json",en); write(RES/"assets/scptycoon/lang/ru_ru.json",ru)
 
-def write(p, obj):
-    p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps(obj, indent=2, ensure_ascii=False), encoding="utf-8")
-
-for n, (fn, kind) in BLOCKS.items():
-    fn().save(TEX / f"{n}.png")
-    write(RES / f"assets/scptycoon/blockstates/{n}.json", {"variants": {"": {"model": f"scptycoon:block/{n}"}}})
-    if kind == "all":
-        model = {"parent": "minecraft:block/cube_all", "textures": {"all": f"scptycoon:block/{n}"}}
-    else:
-        model = {"parent": "minecraft:block/cube_column", "textures": {"end": "scptycoon:block/steel_plate", "side": f"scptycoon:block/{n}"}}
-    write(RES / f"assets/scptycoon/models/block/{n}.json", model)
-    write(RES / f"assets/scptycoon/models/item/{n}.json", {"parent": f"scptycoon:block/{n}"})
-    write(RES / f"data/scptycoon/loot_tables/blocks/{n}.json", {
-        "type": "minecraft:block",
-        "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"scptycoon:{n}"}],
-                   "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
-
-lang_en = {f"block.scptycoon.{n}": v[0] for n, v in NAMES.items()}
-lang_ru = {f"block.scptycoon.{n}": v[1] for n, v in NAMES.items()}
-lang_en["key.scptycoon.console"] = "Open Director Console"; lang_ru["key.scptycoon.console"] = "Открыть консоль Директора"
-lang_en["key.categories.scptycoon"] = "SCP: Foundation Tycoon"; lang_ru["key.categories.scptycoon"] = "SCP: Foundation Tycoon"
-write(RES / "assets/scptycoon/lang/en_us.json", lang_en); write(RES / "assets/scptycoon/lang/ru_ru.json", lang_ru)
-
-# ---------- логотип ----------
-def logo(size=512, color=(255, 255, 255, 255)):
-    S = size * 4; im = Image.new("RGBA", (S, S), (0, 0, 0, 0)); d = ImageDraw.Draw(im); c = S / 2
-    def ring(r, w, a0=0, a1=360):
-        bb = [c - r * S, c - r * S, c + r * S, c + r * S]
-        d.arc(bb, a0, a1, fill=color, width=int(w * S))
-    ring(0.46, 0.055)
-    angs = [-90, 30, 150]
-    # внутреннее кольцо с тремя разрывами
-    for i in range(3):
-        a = angs[i] + 20; b = angs[(i + 1) % 3] - 20
-        if b < a: b += 360
-        ring(0.30, 0.045, a, b)
-    for a in angs:
-        t = math.radians(a)
-        ux, uy = math.cos(t), math.sin(t); px, py = -uy, ux
-        def pt(r, off): return (c + (ux * r + px * off) * S, c + (uy * r + py * off) * S)
-        d.polygon([pt(0.12, 0), pt(0.30, 0.095), pt(0.30, -0.095)], fill=color)  # наконечник
-        d.polygon([pt(0.30, 0.025), pt(0.46, 0.025), pt(0.46, -0.025), pt(0.30, -0.025)], fill=color)  # ножка
-    return im.resize((size, size), Image.LANCZOS)
-
-(ROOT / "launcher/assets").mkdir(parents=True, exist_ok=True)
-logo(512).save(ROOT / "launcher/assets/logo.png")
-bg = Image.new("RGBA", (512, 512), (14, 14, 16, 255)); bg.alpha_composite(logo(400, (230, 40, 30, 255)), (56, 56))
-bg.save(RES / "assets/scptycoon/icon.png")
-print("assets ok")
+def logo(size=512,color=(255,255,255,255)):
+    S=size*4; im=Image.new("RGBA",(S,S),(0,0,0,0)); d=ImageDraw.Draw(im); c=S/2
+    d.arc([c-.46*S,c-.46*S,c+.46*S,c+.46*S],0,360,fill=color,width=int(.055*S))
+    for a in (-90,30,150):
+        t=math.radians(a); ux,uy=math.cos(t),math.sin(t); px,py=-uy,ux
+        def pt(r,o): return (c+(ux*r+px*o)*S,c+(uy*r+py*o)*S)
+        d.polygon([pt(.12,0),pt(.30,.095),pt(.30,-.095)],fill=color)
+        d.polygon([pt(.30,.025),pt(.46,.025),pt(.46,-.025),pt(.30,-.025)],fill=color)
+    return im.resize((size,size),Image.LANCZOS)
+(ROOT/"launcher/assets").mkdir(parents=True,exist_ok=True); logo().save(ROOT/"launcher/assets/logo.png")
+bg=Image.new("RGBA",(512,512),(14,14,16,255)); bg.alpha_composite(logo(400,(230,40,30,255)),(56,56))
+(RES/"assets/scptycoon").mkdir(parents=True,exist_ok=True); bg.save(RES/"assets/scptycoon/icon.png")
+print(f"Generated assets for {len(BLOCKS)} blocks")
