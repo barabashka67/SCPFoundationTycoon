@@ -27,17 +27,18 @@ public partial class MainWindow : Window
     private void LoadProfile()
     {
         var config = Path.Combine(root, "profile.txt");
-        if (File.Exists(config))
-        {
-            var lines = File.ReadAllLines(config);
-            if (lines.Length > 0 && !string.IsNullOrWhiteSpace(lines[0])) PlayerNameText.Text = lines[0];
-            if (lines.Length > 1 && File.Exists(lines[1])) { selectedSkin = lines[1]; SkinFileText.Text = Path.GetFileName(selectedSkin); }
-        }
+        if (!File.Exists(config)) return;
+        var lines = File.ReadAllLines(config);
+        if (lines.Length > 0 && !string.IsNullOrWhiteSpace(lines[0])) PlayerNameText.Text = lines[0];
+        if (lines.Length > 1 && File.Exists(lines[1])) { selectedSkin = lines[1]; SkinFileText.Text = Path.GetFileName(selectedSkin); }
     }
 
-    private void SaveProfile()
+    private void SaveProfile() => File.WriteAllLines(Path.Combine(root, "profile.txt"), new[] { PlayerNameText.Text, selectedSkin ?? string.Empty });
+
+    private void Navigate_Click(object sender, RoutedEventArgs e)
     {
-        File.WriteAllLines(Path.Combine(root, "profile.txt"), new[] { PlayerNameText.Text, selectedSkin ?? string.Empty });
+        if (sender is Button { Tag: string index } && int.TryParse(index, out var tab) && tab >= 0 && tab < MainTabs.Items.Count)
+            MainTabs.SelectedIndex = tab;
     }
 
     private void ChooseSkin_Click(object sender, RoutedEventArgs e)
@@ -53,33 +54,13 @@ public partial class MainWindow : Window
             SaveProfile();
             MessageBox.Show(this, "PNG-файл сохранён. Применение скина к игровому аккаунту будет подключено вместе с официальной авторизацией Minecraft.", "Скин сохранён", MessageBoxButton.OK, MessageBoxImage.Information);
         }
-        catch (Exception ex)
-        {
-            MessageBox.Show(this, "Не удалось сохранить скин: " + ex.Message, "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
-        }
+        catch (Exception ex) { MessageBox.Show(this, "Не удалось сохранить скин: " + ex.Message, "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error); }
     }
 
     private void OpenSkinsFolder_Click(object sender, RoutedEventArgs e) => OpenFolder(Path.Combine(root, "skins"));
     private void OpenGameFolder_Click(object sender, RoutedEventArgs e) => OpenFolder(Path.Combine(root, "game"));
-    private void OpenSkinsTab_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is Button button)
-        {
-            var tabs = FindVisualParent<TabControl>(button);
-            if (tabs != null) tabs.SelectedIndex = 1;
-        }
-    }
 
-    private static T? FindVisualParent<T>(DependencyObject child) where T : DependencyObject
-    {
-        var parent = System.Windows.Media.VisualTreeHelper.GetParent(child);
-        while (parent != null)
-        {
-            if (parent is T typed) return typed;
-            parent = System.Windows.Media.VisualTreeHelper.GetParent(parent);
-        }
-        return null;
-    }
+    private void OpenSkinsTab_Click(object sender, RoutedEventArgs e) => MainTabs.SelectedIndex = 1;
 
     private static void OpenFolder(string path)
     {
@@ -94,38 +75,35 @@ public partial class MainWindow : Window
         {
             var mods = Path.Combine(root, "game", "mods");
             Directory.CreateDirectory(mods);
-
-            StatusText.Text = "Встраиваем SCP Foundation Tycoon из ресурсов лаунчера...";
+            StatusTextSafe("Извлекаем встроенный SCP Foundation Tycoon...");
             await InstallEmbeddedModAsync(Path.Combine(mods, "scp-foundation-tycoon.jar"));
-
-            StatusText.Text = "Загрузка Fabric API для Minecraft 1.21.1...";
+            StatusTextSafe("Загружаем Fabric API...");
             await DownloadJarAsync(FabricApiUrl, Path.Combine(mods, "fabric-api-0.116.0+1.21.1.jar"));
-
-            StatusText.Text = "Игровые моды подготовлены.";
             MessageBox.Show(this,
-                "Готово: SCP Foundation Tycoon уже встроен в этот EXE и извлечён в игровой профиль автоматически. Отдельно скачивать JAR мода не требуется. Fabric API загружен отдельно как зависимость Fabric.\n\nЭто пока подготовка файлов, а не запуск Minecraft: следующий этап — официальный вход Microsoft, установка Minecraft/Fabric и реальный запуск игры.",
-                "Профиль подготовлен", MessageBoxButton.OK, MessageBoxImage.Information);
+                "Мод и Fabric API подготовлены в папке профиля. Это ещё не запуск Minecraft: установка игры, Fabric Loader, официальный вход и запуск игрового процесса будут следующим этапом.",
+                "Игровой комплект подготовлен", MessageBoxButton.OK, MessageBoxImage.Information);
         }
-        catch (Exception ex)
-        {
-            StatusText.Text = "Не удалось подготовить игровой профиль.";
-            MessageBox.Show(this, "Ошибка подготовки игровых файлов: " + ex.Message, "Ошибка установки", MessageBoxButton.OK, MessageBoxImage.Error);
-        }
-        finally
-        {
-            LaunchButton.IsEnabled = true;
-        }
+        catch (Exception ex) { MessageBox.Show(this, "Ошибка подготовки игровых файлов: " + ex.Message, "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error); }
+        finally { LaunchButton.IsEnabled = true; }
+    }
+
+    private void StatusTextSafe(string message)
+    {
+        // The current design has no persistent status banner; use the launch button as a compact progress indicator.
+        LaunchButton.Content = message;
     }
 
     private static async Task InstallEmbeddedModAsync(string destination)
     {
         await using var resource = Assembly.GetExecutingAssembly().GetManifestResourceStream(EmbeddedModResource)
-            ?? throw new InvalidOperationException("В лаунчере не найден встроенный файл мода. Проверьте комплект сборки.");
-        await using var output = new FileStream(destination + ".tmp", FileMode.Create, FileAccess.Write, FileShare.None);
-        await resource.CopyToAsync(output);
-        await output.FlushAsync();
-        output.Close();
-        File.Move(destination + ".tmp", destination, true);
+            ?? throw new InvalidOperationException("В лаунчере не найден встроенный JAR мода.");
+        var temporary = destination + ".tmp";
+        await using (var output = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None))
+        {
+            await resource.CopyToAsync(output);
+            await output.FlushAsync();
+        }
+        File.Move(temporary, destination, true);
     }
 
     private static async Task DownloadJarAsync(string url, string destination)
