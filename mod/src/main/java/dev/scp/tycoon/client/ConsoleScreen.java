@@ -14,7 +14,7 @@ import java.util.List;
 
 /** Главное меню Фонда: всё управление через кнопки, без команд. */
 public class ConsoleScreen extends Screen {
-    private static final String[] TABS = {"Обзор", "Персонал", "Содержание", "Исследования", "Совет О5", "Журнал"};
+    private static final String[] TABS = {"Обзор", "Персонал", "Содержание", "Исследования", "Совет О5", "Журнал", "Архив SCP"};
     private static final int W = 400, H = 250;
     private int tab, px, py;
 
@@ -143,7 +143,7 @@ public class ConsoleScreen extends Screen {
                     }
                 }
             }
-            if (tab != 5 && tab != 0 && !d.log.isEmpty()) {
+            if (tab != 5 && tab != 0 && tab != 6 && !d.log.isEmpty()) {
                 String last = d.log.get(d.log.size() - 1);
                 c.drawText(textRenderer, textRenderer.trimToWidth(last, 280), px + 112, py + H - 16, 0xE0A040, false);
             }
