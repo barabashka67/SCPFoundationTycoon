@@ -3,7 +3,6 @@ package dev.scp.tycoon;
 import dev.scp.tycoon.entity.ModEntities;
 import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
-import net.minecraft.entity.SpawnReason;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
@@ -133,6 +132,16 @@ public final class FoundationBuilder {
         for (int dx = 10; dx <= 15; dx++) put(w, x + dx, y, z + 7, ModBlocks.HAZARD_STRIPES);
     }
 
+    private static void buildNorthConnector(ServerWorld w, FoundationData d, int centerX, int corridorZ) {
+        int y = d.facilityY;
+        put(w, centerX, y, corridorZ, floor(d));
+        put(w, centerX, y + 5, corridorZ, roof(d));
+        for (int dy = 1; dy <= 4; dy++) {
+            put(w, centerX - 1, y + dy, corridorZ, wall(d));
+            put(w, centerX + 1, y + dy, corridorZ, wall(d));
+        }
+    }
+
     private static void buildModule(ServerWorld w, FoundationData d, int x, int z, int width, int depth) {
         shell(w, d, x, d.facilityY, z, width, depth);
         put(w, x + width / 2, d.facilityY + 1, z, Blocks.AIR);
@@ -159,9 +168,10 @@ public final class FoundationBuilder {
                 if (d.extraChambers >= 5) { d.log("Достигнут лимит дополнительных камер (5)."); return; }
                 if (!d.spend(65_000)) return;
                 int index = d.extraChambers;
-                int cx = x + 4 + (index % 2) * 10;
-                int cz = z - 10 - (index / 2) * 10;
+                int cx = x + 4;
+                int cz = z - 10 - index * 10;
                 buildModule(world, d, cx, cz, 9, 9);
+                buildNorthConnector(world, d, cx + 4, z - index * 10 - 1);
                 put(world, cx + 2, y + 1, cz + 2, ModBlocks.CONTAINMENT_CELL);
                 put(world, cx + 2, y + 3, cz + 2, ModBlocks.CCTV_CAMERA);
                 put(world, cx + 4, y + 1, cz + 6, ModBlocks.CCTV_MONITOR);
@@ -210,8 +220,8 @@ public final class FoundationBuilder {
         if (d.eastWing > 0) reskinShell(w, d, x + 17, z + 2, 9, 9);
         if (d.staffWing > 0) reskinShell(w, d, x - 9, z + 2, 9, 9);
         for (int i = 0; i < d.extraChambers; i++) {
-            int cx = x + 4 + (i % 2) * 10;
-            int cz = z - 10 - (i / 2) * 10;
+            int cx = x + 4;
+            int cz = z - 10 - i * 10;
             reskinShell(w, d, cx, cz, 9, 9);
         }
     }
