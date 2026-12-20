@@ -1,0 +1,206 @@
+package dev.scp.tycoon;
+
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
+
+/** Процедурная постройка базы и секторов. Координаты относительны центру базы o (o.y = уровень пола). */
+public final class Structures {
+    public static final class Sec {
+        public final String name, desc; public final int ox, oz, w, d, tier; public final char door; public final long cost;
+        Sec(String name, int ox, int oz, int w, int d, char door, int tier, long cost, String desc) {
+            this.name = name; this.ox = ox; this.oz = oz; this.w = w; this.d = d; this.door = door; this.tier = tier; this.cost = cost; this.desc = desc;
+        }
+    }
+
+    public static final Sec[] SECS = {
+        new Sec("Блок Класса-D", -38, -12, 17, 17, 'E', 1, 60_000, "Тюрьма для Класса-D. Лимит заключённых растёт."),
+        new Sec("Исследовательский", 21, -12, 17, 17, 'W', 2, 150_000, "+25% очков исследований и денег с опытов."),
+        new Sec("Содержание I", -38, 14, 19, 15, 'E', 1, 120_000, "6 камер для аномалий."),
+        new Sec("Содержание II", -9, 14, 19, 15, 'W', 3, 400_000, "Ещё 6 камер."),
+        new Sec("Содержание III", 20, 14, 19, 15, 'W', 5, 900_000, "Ещё 6 камер."),
+        new Sec("Пост охраны", -38, -36, 17, 15, 'E', 2, 100_000, "+4 охранника на базе."),
+        new Sec("База МОГ", 21, -36, 17, 15, 'W', 4, 350_000, "Открывает найм отрядов МОГ."),
+        new Sec("Электростанция", -18, -12, 11, 11, 'S', 3, 300_000, "+15% к доходу."),
+        new Sec("Медблок", 8, -12, 11, 11, 'S', 3, 250_000, "-8% смертности Класса-D в опытах."),
+    };
+
+    private static final int F = Block.NOTIFY_LISTENERS | Block.FORCE_STATE | Block.SKIP_DROPS;
+    private static final BlockState AIR = Blocks.AIR.getDefaultState();
+
+    record Pal(BlockState wall, BlockState floor, BlockState roof, BlockState trim) { }
+
+    static Pal pal(int style) {
+        return switch (Math.floorMod(style, 4)) {
+            case 1 -> new Pal(Blocks.POLISHED_BLACKSTONE_BRICKS.getDefaultState(), Blocks.BLACKSTONE.getDefaultState(), Blocks.POLISHED_BLACKSTONE.getDefaultState(), Blocks.GRAY_CONCRETE.getDefaultState());
+            case 2 -> new Pal(Blocks.WHITE_CONCRETE.getDefaultState(), Blocks.LIGHT_GRAY_CONCRETE.getDefaultState(), Blocks.WHITE_CONCRETE.getDefaultState(), Blocks.GRAY_CONCRETE.getDefaultState());
+            case 3 -> new Pal(Blocks.GRAY_CONCRETE.getDefaultState(), Blocks.BLACK_CONCRETE.getDefaultState(), Blocks.RED_CONCRETE.getDefaultState(), Blocks.RED_CONCRETE.getDefaultState());
+            default -> new Pal(ModBlocks.REINFORCED_CONCRETE.getDefaultState(), ModBlocks.STEEL_PLATE.getDefaultState(), ModBlocks.REINFORCED_CONCRETE.getDefaultState(), ModBlocks.STEEL_PLATE.getDefaultState());
+        };
+    }
+
+    // ---------- утилиты ----------
+    static void set(ServerWorld w, BlockPos o, int x, int y, int z, BlockState s) {
+        w.setBlockState(o.add(x, y, z), s, F);
+    }
+
+    static void fill(ServerWorld w, BlockPos o, int x1, int y1, int z1, int x2, int y2, int z2, BlockState s) {
+        for (int x = Math.min(x1, x2); x <= Math.max(x1, x2); x++)
+            for (int y = Math.min(y1, y2); y <= Math.max(y1, y2); y++)
+                for (int z = Math.min(z1, z2); z <= Math.max(z1, z2); z++)
+                    w.setBlockState(o.add(x, y, z), s, F);
+    }
+
+    /** Выравнивает площадку 89×89 (вниз 5, вверх 14), чтобы база не оказалась в горе/воздухе/воде. */
+    public static void level(ServerWorld w, BlockPos o) {
+        BlockState dirt = Blocks.DIRT.getDefaultState(), stone = Blocks.STONE.getDefaultState(), grass = Blocks.GRASS_BLOCK.getDefaultState();
+        for (int x = -44; x <= 44; x++)
+            for (int z = -44; z <= 44; z++) {
+                for (int y = -5; y < 0; y++) w.setBlockState(o.add(x, y, z), y < -2 ? stone : dirt, F);
+                w.setBlockState(o.add(x, 0, z), grass, F);
+                for (int y = 1; y <= 14; y++) {
+                    BlockPos p = o.add(x, y, z);
+                    if (!w.getBlockState(p).isAir()) w.setBlockState(p, AIR, F);
+                }
+            }
+    }
+
+    // ---------- здание-коробка ----------
+    static void building(ServerWorld w, BlockPos o, int x1, int z1, int x2, int z2, int h, char door, Pal p) {
+        fill(w, o, x1, 0, z1, x2, 0, z2, p.floor);
+        fill(w, o, x1, 1, z1, x2, h, z2, AIR);
+        fill(w, o, x1, 1, z1, x2, h, z1, p.wall); fill(w, o, x1, 1, z2, x2, h, z2, p.wall);
+        fill(w, o, x1, 1, z1, x1, h, z2, p.wall); fill(w, o, x2, 1, z1, x2, h, z2, p.wall);
+        fill(w, o, x1, h + 1, z1, x2, h + 1, z2, p.roof);
+        BlockState glass = Blocks.GLASS.getDefaultState();
+        for (int x = x1 + 2; x <= x2 - 2; x += 4) { set(w, o, x, 3, z1, glass); set(w, o, x, 3, z2, glass); }
+        for (int z = z1 + 2; z <= z2 - 2; z += 4) { set(w, o, x1, 3, z, glass); set(w, o, x2, 3, z, glass); }
+        BlockState lamp = ModBlocks.INDUSTRIAL_LIGHT.getDefaultState();
+        for (int x = x1 + 3; x <= x2 - 3; x += 5) for (int z = z1 + 3; z <= z2 - 3; z += 5) set(w, o, x, h, z, lamp);
+        int cx = (x1 + x2) / 2, cz = (z1 + z2) / 2;
+        switch (door) {
+            case 'S' -> fill(w, o, cx - 1, 1, z2, cx + 1, 3, z2, AIR);
+            case 'N' -> fill(w, o, cx - 1, 1, z1, cx + 1, 3, z1, AIR);
+            case 'E' -> fill(w, o, x2, 1, cz - 1, x2, 3, cz + 1, AIR);
+            default -> fill(w, o, x1, 1, cz - 1, x1, 3, cz + 1, AIR);
+        }
+    }
+
+    // ---------- сектора ----------
+    public static void buildSector(ServerWorld w, BlockPos o, int idx, int style) {
+        Pal p = pal(style); Sec s = SECS[idx];
+        int x1 = s.ox, z1 = s.oz, x2 = s.ox + s.w - 1, z2 = s.oz + s.d - 1;
+        BlockState bars = Blocks.IRON_BARS.getDefaultState();
+        if (idx == 2 || idx == 3 || idx == 4) { containment(w, o, s, p); return; }
+        building(w, o, x1, z1, x2, z2, 5, s.door, p);
+        switch (idx) {
+            case 0 -> {
+                for (int x = x1 + 4; x < x2; x += 4) { fill(w, o, x, 1, z1 + 1, x, 3, z1 + 5, bars); fill(w, o, x, 1, z2 - 5, x, 3, z2 - 1, bars); }
+                fill(w, o, x1 + 1, 1, z1 + 5, x2 - 1, 3, z1 + 5, bars); fill(w, o, x1 + 1, 1, z2 - 5, x2 - 1, 3, z2 - 5, bars);
+                for (int x = x1 + 2; x < x2; x += 4) { set(w, o, x, 1, z1 + 2, Blocks.GRAY_CARPET.getDefaultState()); set(w, o, x, 1, z2 - 2, Blocks.GRAY_CARPET.getDefaultState()); }
+            }
+            case 1 -> {
+                for (int x = x1 + 3; x < x2 - 1; x += 3) set(w, o, x, 1, z1 + 1, ModBlocks.RESEARCH_TERMINAL.getDefaultState());
+                fill(w, o, x1 + 1, 1, z2 - 1, x2 - 1, 2, z2 - 1, Blocks.BOOKSHELF.getDefaultState());
+                fill(w, o, x1 + 4, 1, z1 + 6, x2 - 4, 2, z1 + 6, Blocks.GLASS.getDefaultState());
+            }
+            case 5 -> {
+                fill(w, o, x1 + 1, 1, z1 + 1, x2 - 1, 1, z1 + 1, Blocks.BARREL.getDefaultState());
+                for (int x = x1 + 2; x < x2; x += 3) set(w, o, x, 1, z2 - 2, Blocks.RED_CARPET.getDefaultState());
+            }
+            case 6 -> {
+                fill(w, o, x1 + 1, 0, z1 + 6, x2 - 1, 0, z1 + 6, Blocks.RED_CONCRETE.getDefaultState());
+                for (int x = x1 + 2; x < x2; x += 3) set(w, o, x, 1, z1 + 1, Blocks.IRON_BLOCK.getDefaultState());
+                set(w, o, x1 + 3, 1, z2 - 1, Blocks.GRINDSTONE.getDefaultState());
+            }
+            case 7 -> {
+                fill(w, o, x1 + 2, 1, z1 + 2, x2 - 2, 2, z1 + 3, Blocks.COPPER_BLOCK.getDefaultState());
+                fill(w, o, x1 + 2, 1, z1 + 5, x2 - 2, 1, z1 + 6, Blocks.REDSTONE_BLOCK.getDefaultState());
+            }
+            case 8 -> {
+                fill(w, o, x1 + 4, 0, z1 + 1, x1 + 6, 0, z2 - 1, Blocks.RED_CONCRETE.getDefaultState());
+                fill(w, o, x1 + 1, 0, z1 + 4, x2 - 1, 0, z1 + 6, Blocks.RED_CONCRETE.getDefaultState());
+            }
+            default -> { }
+        }
+    }
+
+    private static void containment(ServerWorld w, BlockPos o, Sec s, Pal p) {
+        int ox = s.ox, oz = s.oz;
+        building(w, o, ox, oz, ox + 18, oz + 14, 5, s.door, p);
+        BlockState bars = Blocks.IRON_BARS.getDefaultState();
+        fill(w, o, ox + 1, 1, oz + 5, ox + 17, 5, oz + 5, bars);
+        fill(w, o, ox + 1, 1, oz + 9, ox + 17, 5, oz + 9, bars);
+        for (int c = 0; c < 4; c++) {
+            fill(w, o, ox + 6 * c, 1, oz, ox + 6 * c, 5, oz + 5, p.wall);
+            fill(w, o, ox + 6 * c, 1, oz + 9, ox + 6 * c, 5, oz + 14, p.wall);
+        }
+        for (int c = 0; c < 3; c++) {
+            int cx = ox + 3 + 6 * c;
+            fill(w, o, ox + 1 + 6 * c, 0, oz + 4, ox + 4 + 6 * c, 0, oz + 4, ModBlocks.HAZARD_STRIPES.getDefaultState());
+            fill(w, o, ox + 1 + 6 * c, 0, oz + 10, ox + 4 + 6 * c, 0, oz + 10, ModBlocks.HAZARD_STRIPES.getDefaultState());
+            set(w, o, cx, 4, oz + 1, ModBlocks.SECURITY_CAMERA.getDefaultState());
+            set(w, o, cx, 4, oz + 13, ModBlocks.SECURITY_CAMERA.getDefaultState());
+            set(w, o, cx, 1, oz + 6, ModBlocks.CONTAINMENT_CELL.getDefaultState());
+            set(w, o, cx, 1, oz + 8, ModBlocks.CONTAINMENT_CELL.getDefaultState());
+        }
+    }
+
+    /** Индекс сектора содержания (2..4) и номер камеры 0..5 по глобальному индексу камеры 0..17. */
+    public static Vec3d cellCenter(BlockPos o, int cell) {
+        Sec s = SECS[2 + cell / 6]; int i = cell % 6, c = i % 3; boolean south = i >= 3;
+        return new Vec3d(o.getX() + s.ox + 3 + 6 * c + 0.0 + 0.0, o.getY() + 1, o.getZ() + s.oz + (south ? 12.0 : 3.0));
+    }
+
+    public static BlockPos cameraPos(BlockPos o, int cell) {
+        Sec s = SECS[2 + cell / 6]; int i = cell % 6, c = i % 3; boolean south = i >= 3;
+        return o.add(s.ox + 3 + 6 * c, 4, s.oz + (south ? 13 : 1));
+    }
+
+    // ---------- вся база ----------
+    public static void base(ServerWorld w, BlockPos o, int style, int wallLevel) {
+        Pal p = pal(style);
+        BlockState hazard = ModBlocks.HAZARD_STRIPES.getDefaultState(), steel = ModBlocks.STEEL_PLATE.getDefaultState();
+        fill(w, o, -40, 0, -40, 40, 0, 40, p.floor);
+        fill(w, o, -1, 0, -19, 1, 0, 42, steel);
+        int H = 4 + 2 * wallLevel;
+        // периметр
+        fill(w, o, -40, 1, -40, 40, H, -40, p.wall); fill(w, o, -40, 1, 40, 40, H, 40, p.wall);
+        fill(w, o, -40, 1, -40, -40, H, 40, p.wall); fill(w, o, 40, 1, -40, 40, H, 40, p.wall);
+        for (int i = -40; i <= 40; i += 8) {
+            set(w, o, i, H + 1, -40, ModBlocks.INDUSTRIAL_LIGHT.getDefaultState()); set(w, o, i, H + 1, 40, ModBlocks.INDUSTRIAL_LIGHT.getDefaultState());
+            set(w, o, -40, H + 1, i, ModBlocks.INDUSTRIAL_LIGHT.getDefaultState()); set(w, o, 40, H + 1, i, ModBlocks.INDUSTRIAL_LIGHT.getDefaultState());
+        }
+        // ворота (юг)
+        fill(w, o, -3, 1, 40, 3, 5, 40, AIR);
+        fill(w, o, -4, 1, 40, -4, 6, 40, hazard); fill(w, o, 4, 1, 40, 4, 6, 40, hazard); fill(w, o, -4, 6, 40, 4, 6, 40, hazard);
+        fill(w, o, -3, 0, 38, 3, 0, 42, hazard);
+        fill(w, o, -1, 0, 38, 1, 0, 42, steel);
+        // вышки
+        for (int sx : new int[]{-38, 38}) for (int sz : new int[]{-38, 38}) {
+            for (int dx : new int[]{-2, 2}) for (int dz : new int[]{-2, 2}) fill(w, o, sx + dx, 1, sz + dz, sx + dx, 7, sz + dz, p.wall);
+            fill(w, o, sx - 2, 7, sz - 2, sx + 2, 7, sz + 2, p.trim);
+            for (int d = -2; d <= 2; d++) {
+                set(w, o, sx + d, 8, sz - 2, Blocks.IRON_BARS.getDefaultState()); set(w, o, sx + d, 8, sz + 2, Blocks.IRON_BARS.getDefaultState());
+                set(w, o, sx - 2, 8, sz + d, Blocks.IRON_BARS.getDefaultState()); set(w, o, sx + 2, 8, sz + d, Blocks.IRON_BARS.getDefaultState());
+            }
+            set(w, o, sx, 8, sz, ModBlocks.INDUSTRIAL_LIGHT.getDefaultState());
+            fill(w, o, sx, 1, sz, sx, 6, sz, AIR);
+        }
+        // штаб
+        building(w, o, -9, -36, 9, -20, 5, 'S', p);
+        set(w, o, 0, 1, -35, ModBlocks.DIRECTOR_CONSOLE.getDefaultState());
+        set(w, o, -4, 1, -35, ModBlocks.RESEARCH_TERMINAL.getDefaultState());
+        set(w, o, 4, 1, -35, ModBlocks.CONTAINMENT_CELL.getDefaultState());
+        fill(w, o, -6, 0, -33, 6, 0, -31, Blocks.RED_CARPET.getDefaultState());
+        // вертолётная площадка
+        fill(w, o, -5, 0, -5, 5, 0, 5, Blocks.BLACK_CONCRETE.getDefaultState());
+        for (int i = -5; i <= 5; i++) { set(w, o, i, 0, -5, hazard); set(w, o, i, 0, 5, hazard); set(w, o, -5, 0, i, hazard); set(w, o, 5, 0, i, hazard); }
+        fill(w, o, -2, 0, -3, -2, 0, 3, Blocks.WHITE_CONCRETE.getDefaultState());
+        fill(w, o, 2, 0, -3, 2, 0, 3, Blocks.WHITE_CONCRETE.getDefaultState());
+        fill(w, o, -2, 0, 0, 2, 0, 0, Blocks.WHITE_CONCRETE.getDefaultState());
+    }
+}

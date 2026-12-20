@@ -1,0 +1,30 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.5" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Build mod
+        working-directory: mod
+        run: gradle build
+      - name: Embed mod and build launcher
+        shell: bash
+        run: |
+          pip install pillow
+          python tools/gen_assets.py
+          rm -f launcher/mods/*.jar
+          cp $(ls mod/build/libs/scp-foundation-tycoon-*.jar | grep -v -e sources -e dev | head -1) launcher/mods/
+          cd launcher
+          pip install -r requirements.txt
+          pyinstaller --noconfirm --onefile --windowed --name SCP-Foundation-Launcher --add-data "assets;assets" --add-data "mods;mods" launcher.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SCP-Foundation-Launcher
+          path: launcher/dist/SCP-Foundation-Launcher.exe

@@ -1,0 +1,285 @@
+package dev.scp.tycoon;
+
+import net.minecraft.nbt.*;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.ThreadLocalRandom;
+
+/** Состояние Фонда одного игрока + экономика и правила. Мировые эффекты уходят в очередь pending. */
+public class FoundationData {
+    public static final int CYCLE_TICKS = 400;
+    public static final int MAX_CELLS = 18;
+    public static final int MAX_LEVEL = 10;
+
+    // операции для мира (не сохраняются): {тип, a, b}
+    public static final int OP_HELI = 1, OP_BUILD = 2, OP_SCP = 3, OP_NPC = 4, OP_REMOVE_NPC = 5, OP_BREACH = 6, OP_REBUILD = 7, OP_ITEM = 8;
+    public final transient List<int[]> pending = new ArrayList<>();
+
+    public long money = 250_000, lastIncome, lastUpkeep;
+    public int scientists, engineers, dclass, mtf, security = 40, research, level = 1, favor = 50;
+    public int day = 1, o5Cooldown, experiments, breaches, dclassDead;
+    public boolean welcomed, baseBuilt;
+    public int starter;            // бит = бесплатный стартовый шаг уже использован
+    public int sectors;            // битовая маска построенных секторов
+    public int style, wallLevel;
+    public int baseX, baseY, baseZ;
+    public int[] cells = new int[MAX_CELLS]; // 0 = пусто, иначе код SCP + 1
+    public final List<String> customName = new ArrayList<>();
+    public final List<int[]> custom = new ArrayList<>(); // {базовая модель, класс, размер%}
+    public final List<String> log = new ArrayList<>();
+
+    // ---------- производные величины ----------
+    public int staff() { return scientists + engineers; }
+    public boolean has(int sector) { return (sectors & (1 << sector)) != 0; }
+    public int contSectors() { return (has(2) ? 1 : 0) + (has(3) ? 1 : 0) + (has(4) ? 1 : 0); }
+    public int cellSlots() { return contSectors() * 6; }
+    public int anomalies() { int n = 0; for (int c : cells) if (c != 0) n++; return n; }
+    public int capacity() { return Math.min(cellSlots(), 3 + 2 * level); }
+    public int maxStaff() { return 6 + 6 * level; }
+    public int maxDClass() { return has(0) ? 20 + 10 * level : 0; }
+    public int maxMtf() { return has(6) ? 2 + level : 0; }
+    public int guards() { return Math.min(14, 2 + (has(5) ? 4 : 0) + security / 20); }
+    public long levelCost() { return 100L * level * level * level; }
+    public long securityCost() { return 40_000L + security * 2_000L; }
+
+    public int clsOf(int code) {
+        if (code >= Scp.CUSTOM_BASE) { int i = code - Scp.CUSTOM_BASE; return i < custom.size() ? custom.get(i)[1] : 0; }
+        return Scp.base(code).cls;
+    }
+    public String nameOf(int code) {
+        if (code >= Scp.CUSTOM_BASE) { int i = code - Scp.CUSTOM_BASE; return i < customName.size() ? customName.get(i) : "Неизвестный объект"; }
+        return Scp.base(code).title;
+    }
+    public int countCls(int cls) { int n = 0; for (int c : cells) if (c != 0 && clsOf(c - 1) == cls) n++; return n; }
+    public int catalogSize() { return Scp.values().length + custom.size(); }
+    public int codeAt(int i) { return i < Scp.values().length ? i : Scp.CUSTOM_BASE + (i - Scp.values().length); }
+    public int tierOf(int code) { return code >= Scp.CUSTOM_BASE ? clsOf(code) * 3 + 1 : Scp.base(code).tier; }
+    public long costOf(int code) { return code >= Scp.CUSTOM_BASE ? new long[]{100_000, 350_000, 1_100_000}[clsOf(code)] : Scp.base(code).cost; }
+
+    public long income() {
+        long base = countCls(0) * 3_000L + countCls(1) * 9_000L + countCls(2) * 25_000L;
+        double scale = (1 + 0.12 * (level - 1)) * (1 + staff() * 0.01) * (has(7) ? 1.15 : 1.0);
+        return (long) (base * scale) + 2_000;
+    }
+    public long upkeep() {
+        int secs = Integer.bitCount(sectors);
+        return scientists * 400L + engineers * 350L + dclass * 50L + mtf * 1_200L + anomalies() * 600L + secs * 500L + guards() * 300L;
+    }
+    public static String fmt(long v) { return String.format(Locale.US, "$%,d", v); }
+
+    public void log(String s) { log.add("[День " + day + "] " + s); while (log.size() > 40) log.remove(0); }
+    private boolean pay(long c) { if (money < c) { log("Недостаточно средств: нужно " + fmt(c)); return false; } money -= c; return true; }
+    private boolean free(int bit) { if ((starter & (1 << bit)) == 0) { starter |= 1 << bit; return true; } return false; }
+
+    // ---------- действия ----------
+    public void act(int a, int arg) {
+        switch (a) {
+            case 0 -> orderDClass();
+            case 1 -> hireStaff(arg);
+            case 2 -> hireMtf();
+            case 3 -> upgradeSecurity();
+            case 4 -> buyScp(arg);
+            case 5 -> experiment();
+            case 6 -> upgradeLevel();
+            case 7 -> requestO5();
+            case 8 -> buildSector(arg);
+            case 9 -> setStyle(arg);
+            case 10 -> buyItem(0, 20_000);
+            case 11 -> buyItem(1, 5_000);
+            case 12 -> upgradeWalls();
+            default -> { }
+        }
+    }
+
+    private void orderDClass() {
+        if (!has(0)) { log("Сначала постройте Блок Класса-D."); return; }
+        if (dclass + 6 > maxDClass()) { log("Блок Класса-D переполнен (макс. " + maxDClass() + ")."); return; }
+        if (!free(0) && !pay(12_000)) return;
+        dclass += 6; pending.add(new int[]{OP_HELI, 6, 0});
+        log("Вертолёт с 6 заключёнными вылетел на базу.");
+    }
+
+    private void hireStaff(int role) {
+        if (staff() >= maxStaff()) { log("Штат заполнен (макс. " + maxStaff() + "). Повысьте уровень Фонда."); return; }
+        long cost = role == 4 ? 12_000 : 15_000;
+        boolean fr = (starter & 8) == 0 && staff() < 2;
+        if (!fr && !pay(cost)) return;
+        if (fr) { if (staff() == 1) starter |= 8; }
+        if (role == 4) engineers++; else scientists++;
+        pending.add(new int[]{OP_NPC, role == 4 ? 4 : 0, 1});
+        log((role == 4 ? "Нанят инженер. " : "Нанят учёный. ") + "Штат: " + staff());
+    }
+
+    private void hireMtf() {
+        if (mtf >= maxMtf()) { log(has(6) ? "Лимит отрядов МОГ." : "Постройте Базу МОГ."); return; }
+        if (!pay(100_000)) return;
+        mtf++; pending.add(new int[]{OP_NPC, 3, 2});
+        log("Отряд МОГ прибыл. Отрядов: " + mtf);
+    }
+
+    private void upgradeSecurity() {
+        if (security >= 100) { log("Безопасность максимальна."); return; }
+        if (!pay(securityCost())) return;
+        security = Math.min(100, security + 5); log("Охрана усилена: " + security + "%");
+    }
+
+    private void buyItem(int id, long cost) {
+        if (!pay(cost)) return;
+        pending.add(new int[]{OP_ITEM, id, 1}); log(id == 0 ? "Маяк содержания куплен." : "Камера наблюдения куплена.");
+    }
+
+    private void buildSector(int idx) {
+        if (idx < 0 || idx >= Structures.SECS.length) return;
+        Structures.Sec s = Structures.SECS[idx];
+        if (has(idx)) { log("«" + s.name + "» уже построен."); return; }
+        if (level < s.tier) { log("«" + s.name + "» требует уровень Фонда " + s.tier + "."); return; }
+        boolean fr = (idx == 0 && free(1)) || (idx == 2 && free(2));
+        if (!fr && !pay(s.cost)) return;
+        sectors |= 1 << idx; pending.add(new int[]{OP_BUILD, idx, 0});
+        log("Строительство завершено: " + s.name + (fr ? " (бесплатно)" : ""));
+    }
+
+    private void setStyle(int st) {
+        if (st == style) return;
+        if (!pay(40_000)) return;
+        style = st; pending.add(new int[]{OP_REBUILD, 0, 0}); log("Оформление базы изменено.");
+    }
+
+    private void upgradeWalls() {
+        if (wallLevel >= 3) { log("Стены уже максимальной высоты."); return; }
+        if (!pay(80_000L * (wallLevel + 1))) return;
+        wallLevel++; pending.add(new int[]{OP_REBUILD, 0, 0}); log("Периметр укреплён.");
+    }
+
+    private void buyScp(int code) {
+        if (tierOf(code) > level) { log("Нужен уровень Фонда " + tierOf(code) + "."); return; }
+        if (cellSlots() == 0) { log("Нет сектора содержания. Постройте его."); return; }
+        if (anomalies() >= capacity()) { log("Нет свободных камер (" + capacity() + "). Повысьте уровень или постройте сектор."); return; }
+        int cell = -1;
+        for (int i = 0; i < cellSlots(); i++) if (cells[i] == 0) { cell = i; break; }
+        if (cell < 0) { log("Нет свободных камер."); return; }
+        boolean fr = code == 5 && free(4);
+        if (!fr && !pay(costOf(code))) return;
+        cells[cell] = code + 1;
+        pending.add(new int[]{OP_SCP, code, cell});
+        log("Заказана доставка аномалии: " + nameOf(code) + (fr ? " (бесплатно)" : ""));
+    }
+
+    private void experiment() {
+        ThreadLocalRandom r = ThreadLocalRandom.current();
+        if (anomalies() == 0) { log("Нет аномалий для экспериментов."); return; }
+        if (dclass < 1) { log("Нет Класса-D для экспериментов."); return; }
+        int pick = r.nextInt(anomalies()), code = -1;
+        for (int c : cells) if (c != 0 && pick-- == 0) { code = c - 1; break; }
+        int cls = clsOf(code);
+        double mort = new double[]{0.25, 0.50, 0.80}[cls] - level * 0.02 - security * 0.0015 - (has(8) ? 0.08 : 0);
+        mort = Math.max(0.05, mort);
+        double mult = (1 + staff() * 0.01) * (has(1) ? 1.25 : 1.0);
+        int rp = (int) ((new int[]{4, 10, 25}[cls] + r.nextInt(5)) * mult);
+        long gain = new long[]{8_000, 25_000, 70_000}[cls];
+        experiments++; research += rp; money += gain; favor = Math.min(100, favor + 1);
+        if (r.nextDouble() < mort) {
+            dclass--; dclassDead++; pending.add(new int[]{OP_REMOVE_NPC, 2, 1});
+            log("Опыт с " + nameOf(code) + ": Класс-D погиб. +" + rp + " ОИ, " + fmt(gain));
+        } else log("Опыт с " + nameOf(code) + ": субъект выжил. +" + rp + " ОИ, " + fmt(gain));
+        if (cls == 2 && scientists > 0 && r.nextDouble() < 0.12) {
+            scientists--; favor = Math.max(0, favor - 2); pending.add(new int[]{OP_REMOVE_NPC, 0, 1});
+            log("ИНЦИДЕНТ: при опыте погиб учёный.");
+        }
+    }
+
+    private void upgradeLevel() {
+        if (level >= MAX_LEVEL) { log("Достигнут максимальный уровень Фонда."); return; }
+        if (research < levelCost()) { log("Нужно " + levelCost() + " очков исследований."); return; }
+        research -= levelCost(); level++; log("Фонд расширен до уровня " + level + "!");
+    }
+
+    private void requestO5() {
+        if (o5Cooldown > 0) { log("Совет О5 не принимает запросы ещё " + o5Cooldown + " дн."); return; }
+        if (favor < 20) { favor = Math.max(0, favor - 2); log("Совет О5 отклонил запрос."); return; }
+        long grant = favor * 3_000L * level; money += grant; favor -= 12; o5Cooldown = 8;
+        log("Совет О5 выделил финансирование: " + fmt(grant));
+    }
+
+    /** Создание собственной аномалии в Лаборатории. */
+    public void createCustom(String name, int base, int cls, int scale) {
+        name = name.trim();
+        if (name.isEmpty()) { log("Введите название аномалии."); return; }
+        if (name.length() > 24) name = name.substring(0, 24);
+        if (custom.size() >= 12) { log("Лимит собственных аномалий (12)."); return; }
+        if (research < 30) { log("Для разработки нужно 30 ОИ."); return; }
+        if (!pay(150_000)) return;
+        research -= 30;
+        customName.add(name); custom.add(new int[]{Math.floorMod(base, Scp.values().length), Math.max(0, Math.min(2, cls)), Math.max(50, Math.min(220, scale))});
+        log("Разработана аномалия «" + name + "». Она добавлена в каталог содержания.");
+    }
+
+    // ---------- цикл («день») ----------
+    public void runCycle() {
+        ThreadLocalRandom r = ThreadLocalRandom.current();
+        day++;
+        lastIncome = income(); lastUpkeep = upkeep();
+        money += lastIncome - lastUpkeep;
+        if (money < 0) { money = 0; security = Math.max(0, security - 5); favor = Math.max(0, favor - 3); log("Бюджет исчерпан! Безопасность падает."); }
+        if (o5Cooldown > 0) o5Cooldown--;
+        double threat = countCls(0) + countCls(1) * 3.0 + countCls(2) * 8.0;
+        double chance = threat * 0.010 * (1 - security / 100.0 * 0.9) * (1 - Math.min(mtf, 10) * 0.05);
+        chance = Math.min(0.4, chance);
+        if (threat > 0 && r.nextDouble() < chance) {
+            int pick = r.nextInt(anomalies()), cell = -1;
+            for (int i = 0; i < cells.length; i++) if (cells[i] != 0 && pick-- == 0) { cell = i; break; }
+            if (cell >= 0) {
+                breaches++; favor = Math.max(0, favor - 5);
+                pending.add(new int[]{OP_BREACH, cell, 0});
+                log("ПРОРЫВ СОДЕРЖАНИЯ: " + nameOf(cells[cell] - 1) + " вырвался из камеры!");
+            }
+        }
+        favor = Math.max(0, Math.min(100, favor));
+    }
+
+    public String nextStep() {
+        if (!has(0)) return "Шаг 1: Консоль → Постройки → Блок Класса-D (бесплатно).";
+        if ((starter & 1) == 0) return "Шаг 2: Консоль → Персонал → заказать Класс-D (бесплатно).";
+        if (staff() < 2) return "Шаг 3: Консоль → Персонал → наймите учёных (бесплатно).";
+        if (!has(2)) return "Шаг 4: Консоль → Постройки → Сектор содержания I (бесплатно).";
+        if (anomalies() == 0) return "Шаг 5: Консоль → Содержание → SCP-999 (бесплатно).";
+        return "Дальше всё платно: исследуйте, расширяйтесь, держите контроль.";
+    }
+
+    // ---------- NBT ----------
+    public NbtCompound toNbt() {
+        NbtCompound n = new NbtCompound();
+        n.putLong("money", money); n.putLong("lastIncome", lastIncome); n.putLong("lastUpkeep", lastUpkeep);
+        n.putInt("sci", scientists); n.putInt("eng", engineers); n.putInt("dclass", dclass); n.putInt("mtf", mtf);
+        n.putInt("security", security); n.putInt("research", research); n.putInt("level", level); n.putInt("favor", favor);
+        n.putInt("day", day); n.putInt("o5Cooldown", o5Cooldown); n.putInt("experiments", experiments);
+        n.putInt("breaches", breaches); n.putInt("dclassDead", dclassDead); n.putBoolean("welcomed", welcomed);
+        n.putBoolean("baseBuilt", baseBuilt); n.putInt("starter", starter); n.putInt("sectors", sectors);
+        n.putInt("style", style); n.putInt("wallLevel", wallLevel);
+        n.putInt("bx", baseX); n.putInt("by", baseY); n.putInt("bz", baseZ);
+        n.putIntArray("cells", cells);
+        NbtList cn = new NbtList(); for (String s : customName) cn.add(NbtString.of(s)); n.put("cn", cn);
+        NbtList cd = new NbtList(); for (int[] c : custom) cd.add(new NbtIntArray(c)); n.put("cd", cd);
+        NbtList l = new NbtList(); for (String s : log) l.add(NbtString.of(s)); n.put("log", l);
+        return n;
+    }
+
+    public static FoundationData fromNbt(NbtCompound n) {
+        FoundationData d = new FoundationData();
+        d.money = n.getLong("money"); d.lastIncome = n.getLong("lastIncome"); d.lastUpkeep = n.getLong("lastUpkeep");
+        d.scientists = n.getInt("sci"); d.engineers = n.getInt("eng"); d.dclass = n.getInt("dclass"); d.mtf = n.getInt("mtf");
+        d.security = n.getInt("security"); d.research = n.getInt("research"); d.level = Math.max(1, n.getInt("level")); d.favor = n.getInt("favor");
+        d.day = Math.max(1, n.getInt("day")); d.o5Cooldown = n.getInt("o5Cooldown"); d.experiments = n.getInt("experiments");
+        d.breaches = n.getInt("breaches"); d.dclassDead = n.getInt("dclassDead"); d.welcomed = n.getBoolean("welcomed");
+        d.baseBuilt = n.getBoolean("baseBuilt"); d.starter = n.getInt("starter"); d.sectors = n.getInt("sectors");
+        d.style = n.getInt("style"); d.wallLevel = n.getInt("wallLevel");
+        d.baseX = n.getInt("bx"); d.baseY = n.getInt("by"); d.baseZ = n.getInt("bz");
+        int[] c = n.getIntArray("cells"); System.arraycopy(c, 0, d.cells, 0, Math.min(c.length, MAX_CELLS));
+        NbtList cn = n.getList("cn", NbtElement.STRING_TYPE); for (int i = 0; i < cn.size(); i++) d.customName.add(cn.getString(i));
+        NbtList cd = n.getList("cd", NbtElement.INT_ARRAY_TYPE); for (int i = 0; i < cd.size(); i++) d.custom.add(cd.get(i) instanceof NbtIntArray a ? a.getIntArray() : new int[]{0, 0, 100});
+        NbtList l = n.getList("log", NbtElement.STRING_TYPE); for (int i = 0; i < l.size(); i++) d.log.add(l.getString(i));
+        return d;
+    }
+}
