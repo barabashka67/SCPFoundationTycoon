@@ -21,7 +21,7 @@ public class ScpAnomalyEntity extends ZombieEntity {
 
     public ScpAnomalyEntity(EntityType<? extends ScpAnomalyEntity> type, World world) {
         super(type, world);
-        String id=type.toString();
+        String id=net.minecraft.registry.Registries.ENTITY_TYPE.getId(type).getPath();
         passive=id.endsWith("scp_999") || id.endsWith("scp_131");
         setCanPickUpLoot(false);
         setPersistent();
@@ -29,7 +29,7 @@ public class ScpAnomalyEntity extends ZombieEntity {
 
     @Override
     protected void initGoals() {
-        String id=getType().toString();
+        String id=net.minecraft.registry.Registries.ENTITY_TYPE.getId(getType()).getPath();
         if (!id.endsWith("scp_999") && !id.endsWith("scp_131")) {
             this.goalSelector.add(1,new MeleeAttackGoal(this,id.endsWith("scp_682")?1.45D:1.12D,true));
         }
