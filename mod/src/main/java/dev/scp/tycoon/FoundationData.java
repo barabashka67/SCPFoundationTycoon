@@ -20,6 +20,20 @@ public class FoundationData {
     public int experiments = 0, breaches = 0, dclassDead = 0;
     public boolean welcomed = false;
     public final List<String> log = new ArrayList<>();
+    public final List<String> scpArchive = new ArrayList<>();
+    public int customScpCount = 0;
+    private static final String[] DISCOVERY_POOL = {
+        "SCP-005 — Главный ключ [Safe]", "SCP-008 — Чума зомби [Euclid]", "SCP-012 — Плохая композиция [Euclid]", "SCP-035 — Одержимая маска [Keter]",
+        "SCP-049 — Чумной доктор [Euclid]", "SCP-055 — Неизвестный объект [Keter]", "SCP-066 — Эрик [Euclid]", "SCP-073 — Каин [Safe]",
+        "SCP-076 — Авель [Keter]", "SCP-079 — Старый ИИ [Euclid]", "SCP-087 — Лестница [Euclid]", "SCP-096 — Застенчивый парень [Euclid]",
+        "SCP-106 — Старик [Keter]", "SCP-131 — Глазастики [Safe]", "SCP-173 — Скульптура [Euclid]", "SCP-1981 — Рональд Рейган [Euclid]",
+        "SCP-207 — Бутылки колы [Safe]", "SCP-294 — Кофейный автомат [Safe]", "SCP-303 — Дверной демон [Euclid]", "SCP-372 — Периферийный прыгун [Euclid]",
+        "SCP-457 — Горящий человек [Keter]", "SCP-500 — Панацея [Safe]", "SCP-513 — Колокольчик [Euclid]", "SCP-682 — Неуничтожимая рептилия [Keter]",
+        "SCP-714 — Нефритовое кольцо [Safe]", "SCP-914 — Заводной механизм [Safe]", "SCP-939 — С множеством голосов [Keter]", "SCP-999 — Щупальце радости [Safe]",
+        "SCP-1000 — Бигфут [Keter]", "SCP-1048 — Строитель медведей [Keter]", "SCP-1123 — Череп [Safe]", "SCP-1499 — Советский противогаз [Euclid]",
+        "SCP-2000 — Deus Ex Machina [Thaumiel]", "SCP-3008 — ИКЕА [Euclid]"
+    };
+    private static final String[] CUSTOM_NAMES = {"Безмолвный наблюдатель","Стеклянный узел","Пустой коридор","Красный архив","Слепой механизм","Эхо под землёй","Нулевой посетитель","Зеркальная тень"};
 
     private static final String[] SAFE_N = {"SCP-914", "SCP-500", "SCP-1025", "SCP-131", "SCP-999"};
     private static final String[] EUCLID_N = {"SCP-173", "SCP-049", "SCP-096", "SCP-079", "SCP-012"};
@@ -70,6 +84,8 @@ public class FoundationData {
             case 8 -> experiment();
             case 9 -> upgradeLevel();
             case 10 -> requestO5();
+            case 11 -> fieldExpedition();
+            case 12 -> createCustomScp();
             default -> { }
         }
     }
@@ -160,7 +176,7 @@ public class FoundationData {
         log("Совет О5 выделил финансирование: " + fmt(grant));
     }
 
-    // ---------- цикл (каждый «день») ----------
+    private void fieldExpedition() {\n        if (!pay(25_000)) return;\n        List<String> available = new ArrayList<>();\n        for (String entry : DISCOVERY_POOL) if (!scpArchive.contains(entry)) available.add(entry);\n        if (available.isEmpty()) { money += 25_000; log("Все объекты каталога уже обнаружены."); return; }\n        String found = available.get(ThreadLocalRandom.current().nextInt(available.size()));\n        scpArchive.add(found);\n        if (found.contains("[Safe]") || found.contains("[Thaumiel]")) safe++; else if (found.contains("[Keter]")) keter++; else euclid++;\n        research += 8;\n        log("ПОЛЕВАЯ ГРУППА ОБНАРУЖИЛА: " + found + ". Объект внесён в архив; подготовьте камеру содержания.");\n    }\n\n    private void createCustomScp() {\n        if (research < 30) { log("Для создания собственного SCP нужно 30 ОИ."); return; }\n        if (!pay(50_000)) return;\n        research -= 30; customScpCount++;\n        String name = CUSTOM_NAMES[ThreadLocalRandom.current().nextInt(CUSTOM_NAMES.length)];\n        String cls = new String[]{"Safe","Euclid","Keter"}[ThreadLocalRandom.current().nextInt(3)];\n        String entry = String.format(Locale.ROOT, "SCP-C%03d — %s [Кастомный / %s]", customScpCount, name, cls);\n        scpArchive.add(entry);\n        if (cls.equals("Safe")) safe++; else if (cls.equals("Euclid")) euclid++; else keter++;\n        log("СОЗДАН СОБСТВЕННЫЙ ОБЪЕКТ: " + entry + ". Изучите свойства и постройте камеру.");\n    }\n\n    // ---------- цикл (каждый «день») ----------
     public void runCycle() {
         ThreadLocalRandom r = ThreadLocalRandom.current();
         day++;
@@ -203,7 +219,7 @@ public class FoundationData {
         n.putInt("breaches", breaches); n.putInt("dclassDead", dclassDead); n.putBoolean("welcomed", welcomed);
         NbtList l = new NbtList();
         for (String s : log) l.add(NbtString.of(s));
-        n.put("log", l);
+        n.put("log", l);\n        NbtList archive = new NbtList();\n        for (String s : scpArchive) archive.add(NbtString.of(s));\n        n.put("scpArchive", archive);\n        n.putInt("customScpCount", customScpCount);
         return n;
     }
 
@@ -216,7 +232,7 @@ public class FoundationData {
         d.day = Math.max(1, n.getInt("day")); d.o5Cooldown = n.getInt("o5Cooldown"); d.experiments = n.getInt("experiments");
         d.breaches = n.getInt("breaches"); d.dclassDead = n.getInt("dclassDead"); d.welcomed = n.getBoolean("welcomed");
         NbtList l = n.getList("log", NbtElement.STRING_TYPE);
-        for (int i = 0; i < l.size(); i++) d.log.add(l.getString(i));
+        for (int i = 0; i < l.size(); i++) d.log.add(l.getString(i));\n        NbtList archive = n.getList("scpArchive", NbtElement.STRING_TYPE);\n        for (int i = 0; i < archive.size(); i++) d.scpArchive.add(archive.getString(i));\n        d.customScpCount = n.getInt("customScpCount");
         return d;
     }
 }
