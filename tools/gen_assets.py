@@ -116,6 +116,43 @@ for filename, tint, accent in [
     ImageDraw.Draw(uniform).rectangle([20, 34, 27, 39], fill=(*accent,255))
     uniform.save(entity_dir / filename)
 
+
+# Extended SCP roster: separate palettes and identifying markings per anomaly.
+SCP_VARIANTS = {
+    "scp_106": ((55,48,42),(25,18,14)),
+    "scp_682": ((95,112,65),(190,65,35)),
+    "scp_939": ((120,35,38),(230,95,65)),
+    "scp_999": ((245,145,35),(255,215,85)),
+    "scp_008": ((105,145,80),(65,190,75)),
+    "scp_035": ((170,165,145),(45,20,20)),
+    "scp_131": ((60,155,220),(245,210,65)),
+    "scp_076": ((65,55,58),(185,35,30)),
+    "scp_087_1": ((28,24,30),(180,25,25)),
+    "scp_1048": ((130,88,58),(220,185,130)),
+    "scp_1048_a": ((105,80,70),(155,30,25)),
+    "scp_457": ((210,70,25),(255,190,35)),
+    "scp_3199": ((165,155,130),(100,35,30)),
+    "scp_966": ((145,150,155),(35,40,48)),
+    "scp_1507": ((230,115,145),(245,210,190)),
+}
+for filename, tint, mark in SCP_VARIANTS.items():
+    variant = scp.copy()
+    vp = variant.load()
+    for x in range(64):
+        for y in range(64):
+            r,g,b,a = vp[x,y]
+            if a:
+                # Palette conversion preserves the generated humanoid UV layout.
+                vp[x,y] = (min(255,int(r*tint[0]/126)), min(255,int(g*tint[1]/119)), min(255,int(b*tint[2]/105)), a)
+    vd = ImageDraw.Draw(variant)
+    vd.rectangle([8,10,15,13], fill=(*mark,255))
+    vd.line([20,34,27,38], fill=(*mark,255), width=2)
+    vd.line([36,42,43,46], fill=(*mark,255), width=2)
+    if filename in ("scp_682","scp_939","scp_3199"):
+        for px,py in [(5,28),(11,30),(18,27),(30,29),(42,32),(50,28)]:
+            vd.point((px,py), fill=(*mark,255))
+    variant.save(entity_dir / f"{filename}.png")
+
 for name,(base,accent,pattern,kind) in BLOCKS.items():
     TEX.mkdir(parents=True,exist_ok=True)
     tile(base,accent,pattern).save(TEX/f"{name}.png")
@@ -125,7 +162,10 @@ for name,(base,accent,pattern,kind) in BLOCKS.items():
     write(RES/f"assets/scptycoon/models/item/{name}.json",{"parent":f"scptycoon:block/{name}"})
     write(RES/f"data/scptycoon/loot_tables/blocks/{name}.json",{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":f"scptycoon:{name}"}],"conditions":[{"condition":"minecraft:survives_explosion"}]}]})
 en={f"block.scptycoon.{n}":n.replace("_"," ").title() for n in BLOCKS}
+for n in SCP_VARIANTS: en[f"entity.scptycoon.{n}"]=n.replace("scp_","SCP-").replace("_","-")
 ru={f"block.scptycoon.{n}":v for n,v in NAMES.items()}
+SCP_RU={"scp_106":"SCP-106 Старик","scp_682":"SCP-682 Неуничтожимая рептилия","scp_939":"SCP-939 Плотоядные","scp_999":"SCP-999 Желатиновый монстр","scp_008":"SCP-008 Чума","scp_035":"SCP-035 Одержимая маска","scp_131":"SCP-131 Глазки","scp_076":"SCP-076 Авель","scp_087_1":"SCP-087-1 Лицо в лестничной клетке","scp_1048":"SCP-1048 Медвежонок","scp_1048_a":"SCP-1048-A Ушастый монстр","scp_457":"SCP-457 Человек-огонь","scp_3199":"SCP-3199 Неизвестный гуманоид","scp_966":"SCP-966 Спящие убийцы","scp_1507":"SCP-1507 Фламинго"}
+for n,v in SCP_RU.items(): ru[f"entity.scptycoon.{n}"]=v
 for d,k,v in [(en,"key.scptycoon.console","Open Director Console"),(ru,"key.scptycoon.console","Открыть консоль Директора")]: d[k]=v
 en["key.categories.scptycoon"]="SCP: Foundation Tycoon"; ru["key.categories.scptycoon"]="SCP: Foundation Tycoon"
 write(RES/"assets/scptycoon/lang/en_us.json",en); write(RES/"assets/scptycoon/lang/ru_ru.json",ru)
