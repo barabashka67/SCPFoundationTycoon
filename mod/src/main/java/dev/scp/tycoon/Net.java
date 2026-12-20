@@ -19,7 +19,7 @@ public final class Net {
             server.execute(() -> {
                 FoundationState st = FoundationState.get(server);
                 FoundationData d = st.of(player.getUuid());
-                if ((a >= 20 && a <= 24) || (a >= 30 && a <= 33)) {
+                if ((a >= 20 && a <= 24) || (a >= 30 && a <= 34)) {
                     FoundationBuilder.perform(player, d, a);
                 } else {
                     int oldStaff = d.staff;
