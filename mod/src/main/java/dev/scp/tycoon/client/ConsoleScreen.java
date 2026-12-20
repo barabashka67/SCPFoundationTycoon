@@ -61,6 +61,10 @@ public class ConsoleScreen extends Screen {
                 act(1, "Ур. Фонда: " + d.levelCost() + " ОИ", 9);
             }
             case 4 -> act(0, "Запросить фонд О5", 10);
+            case 6 -> {
+                act(0, "Полевая экспедиция  $25K", 11);
+                act(1, "Создать собственный SCP  $50K / 30 ОИ", 12);
+            }
             default -> { }
         }
     }
@@ -134,6 +138,15 @@ public class ConsoleScreen extends Screen {
                     line(c, 2, "Следующий запрос: " + (d.o5Cooldown > 0 ? "через " + d.o5Cooldown + " дн." : "доступен"), 0xDDDDDD);
                     line(c, 3, "Фонд = доверие × $4K × уровень. Запрос снижает доверие.", 0xAAAAAA);
                     line(c, 4, "Эксперименты повышают доверие, прорывы — снижают.", 0xAAAAAA);
+                }
+                case 6 -> {
+                    line(c, 0, "АРХИВ ОБНАРУЖЕННЫХ И СОЗДАННЫХ АНОМАЛИЙ", 0xFFFFFF);
+                    line(c, 1, "Записей: " + d.scpArchive.size() + "   Собственных SCP: " + d.customScpCount, 0x6FB6FF);
+                    line(c, 2, "Экспедиция ищет новый объект; создание расходует 30 ОИ.", 0xAAAAAA);
+                    for (int i = 0; i < 10 && i < d.scpArchive.size(); i++) {
+                        String entry = d.scpArchive.get(d.scpArchive.size() - 1 - i);
+                        line(c, 4 + i, textRenderer.trimToWidth(entry, 278), entry.contains("Кастомный") ? 0xD9A7FF : 0xDDDDDD);
+                    }
                 }
                 default -> {
                     List<String> log = d.log;
