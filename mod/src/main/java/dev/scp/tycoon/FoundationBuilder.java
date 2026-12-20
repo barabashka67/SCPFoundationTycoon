@@ -70,12 +70,13 @@ public final class FoundationBuilder {
         return new BlockPos(x, world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, x, z), z);
     }
 
-    private static void spawn(ServerWorld world, net.minecraft.entity.EntityType<?> type, double x, double y, double z) {
-        net.minecraft.entity.Entity entity = type.create(world);
+    private static dev.scp.tycoon.entity.FoundationNpcEntity spawn(ServerWorld world, net.minecraft.entity.EntityType<? extends dev.scp.tycoon.entity.FoundationNpcEntity> type, double x, double y, double z) {
+        dev.scp.tycoon.entity.FoundationNpcEntity entity = type.create(world);
         if (entity != null) {
             entity.refreshPositionAndAngles(x, y, z, world.getRandom().nextFloat() * 360.0F, 0.0F);
             world.spawnEntity(entity);
         }
+        return entity;
     }
 
     private static Block floor(FoundationData d) {
@@ -142,7 +143,8 @@ public final class FoundationBuilder {
             } else if (role == 1) {
                 px = d.facilityX + 11.2 + (i % 3) * 0.9;
                 pz = d.facilityZ + 4.2 + (i / 3) * 0.5;
-                spawn(world, ModEntities.GUARD, px, d.facilityY + 1, pz);
+                dev.scp.tycoon.entity.FoundationNpcEntity member = spawn(world, ModEntities.GUARD, px, d.facilityY + 1, pz);
+                if (member != null) member.setMtfMember(true, i == 0);
             } else {
                 px = d.facilityX + 2.2 + (i % 3) * 1.2;
                 pz = d.facilityZ + 3.2 + (i / 3) * 0.6;
@@ -157,7 +159,7 @@ public final class FoundationBuilder {
         Box area = new Box(d.facilityX - 96, d.facilityY - 24, d.facilityZ - 96,
                 d.facilityX + 112, d.facilityY + 32, d.facilityZ + 48);
         java.util.List<? extends dev.scp.tycoon.entity.FoundationNpcEntity> candidates =
-                world.getEntitiesByType(type, area, entity -> true);
+                world.getEntitiesByType(type, area, entity -> role != 1 || !entity.isMtfMember());
         BlockPos center = new BlockPos(d.facilityX + 8, d.facilityY + 1, d.facilityZ + 6);
         int removed = 0;
         for (int i = 0; i < count && !candidates.isEmpty(); i++) {
