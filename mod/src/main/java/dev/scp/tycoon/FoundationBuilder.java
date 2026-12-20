@@ -134,6 +134,10 @@ public final class FoundationBuilder {
 
     private static void buildNorthConnector(ServerWorld w, FoundationData d, int centerX, int corridorZ) {
         int y = d.facilityY;
+        for (int dy = 1; dy <= 2; dy++) {
+            put(w, centerX, y + dy, corridorZ + 1, Blocks.AIR);
+            put(w, centerX, y + dy, corridorZ - 1, Blocks.AIR);
+        }
         put(w, centerX, y, corridorZ, floor(d));
         put(w, centerX, y + 5, corridorZ, roof(d));
         for (int dy = 1; dy <= 4; dy++) {
