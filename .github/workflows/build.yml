@@ -24,6 +24,7 @@ jobs:
           path: mod/build/libs/*[!sources][!dev].jar
           if-no-files-found: error
   launcher:
+    needs: mod
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
