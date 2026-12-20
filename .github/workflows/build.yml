@@ -24,33 +24,48 @@ jobs:
           gradle-version: '8.12'
       - name: Build mod
         run: gradle :mod:build
-      - uses: actions/upload-artifact@v4
+      - name: Upload mod for launcher packaging
+        uses: actions/upload-artifact@v4
         with:
           name: SCP-Foundation-Tycoon-Mod
-          path: mod/build/libs/*.jar
+          path: mod/build/libs/scp-foundation-tycoon-*.jar
           if-no-files-found: error
-      - name: Publish latest mod for launcher
+      - name: Publish latest mod for standalone recovery
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           if ! gh release view launcher-latest >/dev/null 2>&1; then
-            gh release create launcher-latest --title "SCP Foundation Tycoon - Latest Alpha" --notes "Automatically updated mod package for the SCP Foundation Tycoon launcher." --prerelease
+            gh release create launcher-latest --title "SCP Foundation Tycoon - Latest Alpha" --notes "Mod package used by the SCP Foundation Tycoon launcher." --prerelease
           fi
           gh release upload launcher-latest mod/build/libs/scp-foundation-tycoon-*.jar --clobber
 
   build-launcher:
-    name: Build Windows launcher
+    name: Build unified Windows launcher
     runs-on: windows-latest
+    needs: build-mod
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
-      - name: Publish launcher
-        run: dotnet publish launcher/SCPFoundationLauncher.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish
+      - name: Download compiled Fabric mod
+        uses: actions/download-artifact@v4
+        with:
+          name: SCP-Foundation-Tycoon-Mod
+          path: launcher/Assets/download
+      - name: Embed mod into launcher
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force launcher/Assets | Out-Null
+          $jar = Get-ChildItem launcher/Assets/download -Filter 'scp-foundation-tycoon-*.jar' | Where-Object { $_.Name -notmatch '(sources|javadoc)' } | Select-Object -First 1
+          if (-not $jar) { throw 'Compiled SCP Foundation Tycoon mod JAR was not found.' }
+          Copy-Item $jar.FullName launcher/Assets/scp-foundation-tycoon.jar -Force
+          Remove-Item launcher/Assets/download -Recurse -Force
+      - name: Publish single-file launcher with embedded mod
+        run: dotnet publish launcher/SCPFoundationLauncher.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeAllContentForSelfExtract=true -o publish
       - uses: actions/upload-artifact@v4
         with:
-          name: SCP-Foundation-Launcher-Windows
-          path: publish/
+          name: SCP-Foundation-Tycoon-Launcher-Windows
+          path: publish/*.exe
           if-no-files-found: error
