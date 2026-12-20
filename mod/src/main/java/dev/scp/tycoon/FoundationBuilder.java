@@ -296,6 +296,15 @@ public final class FoundationBuilder {
     private static void reskin(ServerWorld w, FoundationData d) {
         int x = d.facilityX, y = d.facilityY, z = d.facilityZ;
         reskinShell(w, d, x, z, 17, 13);
+        // Repaint the two internal partition walls while preserving their door openings.
+        for (int dz = 1; dz < 12; dz++) {
+            BlockPos p = new BlockPos(x + 8, y + 1, z + dz);
+            if (!w.getBlockState(p).isAir()) for (int dy = 1; dy <= 3; dy++) put(w, x + 8, y + dy, z + dz, wall(d));
+        }
+        for (int dx = 1; dx < 16; dx++) {
+            BlockPos p = new BlockPos(x + dx, y + 1, z + 6);
+            if (!w.getBlockState(p).isAir()) for (int dy = 1; dy <= 3; dy++) put(w, x + dx, y + dy, z + 6, wall(d));
+        }
         if (d.eastWing > 0) reskinShell(w, d, x + 17, z + 2, 9, 9);
         if (d.staffWing > 0) reskinShell(w, d, x - 9, z + 2, 9, 9);
         for (int i = 0; i < d.extraChambers; i++) {
