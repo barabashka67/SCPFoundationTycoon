@@ -21,7 +21,7 @@ import java.util.List;
 public final class ModBlocks {
     private static final List<Block> ALL = new ArrayList<>();
 
-    public static Item SCP173_SPAWN_EGG;
+    public static Item SCP173_SPAWN_EGG, SCP049_SPAWN_EGG, SCP096_SPAWN_EGG;
     public static Block DIRECTOR_CONSOLE, RESEARCH_TERMINAL, CONTAINMENT_CELL, STEEL_PLATE,
             REINFORCED_CONCRETE, HAZARD_STRIPES, INDUSTRIAL_LIGHT;
     public static Block CONCRETE_FLOOR, CONCRETE_WALL, REINFORCED_GLASS, SECURITY_DOOR,
@@ -66,10 +66,12 @@ public final class ModBlocks {
         SCP_CONTAINMENT_FRAME = reg("scp_containment_frame", new Block(metal()));
 
         SCP173_SPAWN_EGG = Registry.register(Registries.ITEM, ScpTycoon.id("scp_173_spawn_egg"), new SpawnEggItem(dev.scp.tycoon.entity.ModEntities.SCP_173, 0x8B8178, 0x3B302B, new FabricItemSettings()));
+        SCP049_SPAWN_EGG = Registry.register(Registries.ITEM, ScpTycoon.id("scp_049_spawn_egg"), new SpawnEggItem(dev.scp.tycoon.entity.ModEntities.SCP_049, 0x34383C, 0xD8D0B8, new FabricItemSettings()));
+        SCP096_SPAWN_EGG = Registry.register(Registries.ITEM, ScpTycoon.id("scp_096_spawn_egg"), new SpawnEggItem(dev.scp.tycoon.entity.ModEntities.SCP_096, 0xC8C0B5, 0x8A1717, new FabricItemSettings()));
         Registry.register(Registries.ITEM_GROUP, ScpTycoon.id("main"), FabricItemGroup.builder()
                 .icon(() -> new ItemStack(DIRECTOR_CONSOLE))
                 .displayName(Text.literal("SCP: Foundation Tycoon"))
-                .entries((ctx, entries) -> { ALL.forEach(b -> entries.add(b.asItem())); entries.add(SCP173_SPAWN_EGG); })
+                .entries((ctx, entries) -> { ALL.forEach(b -> entries.add(b.asItem())); entries.add(SCP173_SPAWN_EGG); entries.add(SCP049_SPAWN_EGG); entries.add(SCP096_SPAWN_EGG); })
                 .build());
     }
 }
