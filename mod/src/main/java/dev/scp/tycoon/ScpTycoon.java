@@ -23,6 +23,22 @@ public class ScpTycoon implements ModInitializer {
         ModBlocks.register();
         Net.registerServer();
 
+        // Поиск SCP-173 в мире: аномалия может появиться в тёмных подземных местах.
+        ServerTickEvents.END_WORLD_TICK.register(world -> {
+            if (world.getTime() % 200L != 0L || world.getPlayers().isEmpty()) return;
+            if (world.getRandom().nextInt(900) != 0) return;
+            ServerPlayerEntity target = world.getPlayers().get(world.getRandom().nextInt(world.getPlayers().size()));
+            int dx = world.getRandom().nextBetween(-28, 28);
+            int dz = world.getRandom().nextBetween(-28, 28);
+            if (Math.abs(dx) + Math.abs(dz) < 12) return;
+            net.minecraft.util.math.BlockPos pos = target.getBlockPos().add(dx, 0, dz);
+            pos = world.getTopPosition(net.minecraft.world.Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, pos);
+            if (world.getLightLevel(pos) > 7 || !world.getBlockState(pos).isAir()
+                    || !world.getBlockState(pos.up()).isAir()
+                    || !world.getBlockState(pos.down()).isSolidBlock(world, pos.down())) return;
+            ModEntities.SCP_173.spawn(world, pos, net.minecraft.entity.SpawnReason.EVENT);
+        });
+
         // Экономический цикл
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (server.getTicks() % FoundationData.CYCLE_TICKS != 0) return;
