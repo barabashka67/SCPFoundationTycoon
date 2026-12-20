@@ -1,0 +1,223 @@
+package dev.scp.tycoon;
+
+import dev.scp.tycoon.entity.ModEntities;
+import net.minecraft.block.Block;
+import net.minecraft.block.Blocks;
+import net.minecraft.entity.SpawnReason;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.Heightmap;
+
+/**
+ * Physical, persistent single-player facility builder.
+ * All structures are generated in the Overworld near world spawn, not in the player's current dimension.
+ */
+public final class FoundationBuilder {
+    private FoundationBuilder() { }
+
+    public static void ensureStarter(ServerWorld world, FoundationData data) {
+        if (!data.facilityBuilt) {
+            BlockPos spawn = world.getSpawnPos();
+            int x = spawn.getX() - 8;
+            int z = spawn.getZ() - 6;
+            int y = world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, spawn.getX(), spawn.getZ());
+            data.facilityX = x;
+            data.facilityY = y;
+            data.facilityZ = z;
+            buildStarter(world, data);
+            data.facilityBuilt = true;
+            data.log("Построена стартовая база Фонда у точки спавна. Откройте вкладку «Объект» для расширения.");
+        }
+        if (!data.starterNpcsSpawned) {
+            spawn(world, ModEntities.SCIENTIST, data.facilityX + 3.5, data.facilityY + 1, data.facilityZ + 3.5);
+            spawn(world, ModEntities.SCIENTIST, data.facilityX + 4.5, data.facilityY + 1, data.facilityZ + 4.5);
+            spawn(world, ModEntities.GUARD, data.facilityX + 11.5, data.facilityY + 1, data.facilityZ + 3.5);
+            spawn(world, ModEntities.GUARD, data.facilityX + 12.5, data.facilityY + 1, data.facilityZ + 4.5);
+            spawn(world, ModEntities.CLASS_D, data.facilityX + 11.5, data.facilityY + 1, data.facilityZ + 9.5);
+            spawn(world, ModEntities.CLASS_D, data.facilityX + 12.5, data.facilityY + 1, data.facilityZ + 9.5);
+            data.starterNpcsSpawned = true;
+            data.log("На объект назначены первые учёные, охрана и заключённые класса-D.");
+        }
+    }
+
+    private static void spawn(ServerWorld world, net.minecraft.entity.EntityType<?> type, double x, double y, double z) {
+        type.spawn(world, new BlockPos((int)x, (int)y, (int)z), SpawnReason.EVENT);
+    }
+
+    private static Block floor(FoundationData d) {
+        return switch (Math.floorMod(d.facilityStyle, 3)) {
+            case 1 -> ModBlocks.STEEL_PLATE;
+            case 2 -> Blocks.POLISHED_ANDESITE;
+            default -> ModBlocks.CONCRETE_FLOOR;
+        };
+    }
+
+    private static Block wall(FoundationData d) {
+        return switch (Math.floorMod(d.facilityStyle, 3)) {
+            case 1 -> Blocks.IRON_BLOCK;
+            case 2 -> Blocks.QUARTZ_BLOCK;
+            default -> ModBlocks.CONCRETE_WALL;
+        };
+    }
+
+    private static Block roof(FoundationData d) {
+        return switch (Math.floorMod(d.facilityStyle, 3)) {
+            case 1 -> Blocks.IRON_BLOCK;
+            case 2 -> Blocks.SMOOTH_QUARTZ;
+            default -> ModBlocks.REINFORCED_CONCRETE;
+        };
+    }
+
+    private static void put(ServerWorld w, int x, int y, int z, Block b) {
+        w.setBlockState(new BlockPos(x, y, z), b.getDefaultState(), 3);
+    }
+
+    private static void shell(ServerWorld w, FoundationData d, int x, int y, int z, int width, int depth) {
+        for (int dx = 0; dx < width; dx++) for (int dz = 0; dz < depth; dz++) {
+            put(w, x + dx, y, z + dz, floor(d));
+            for (int dy = 1; dy <= 4; dy++) {
+                put(w, x + dx, y + dy, z + dz, Blocks.AIR);
+                if (dx == 0 || dz == 0 || dx == width - 1 || dz == depth - 1)
+                    put(w, x + dx, y + dy, z + dz, wall(d));
+            }
+            put(w, x + dx, y + 5, z + dz, roof(d));
+        }
+        // Main entrance on the south side.
+        put(w, x + width / 2, y + 1, z + depth - 1, Blocks.AIR);
+        put(w, x + width / 2, y + 2, z + depth - 1, Blocks.AIR);
+        // Reinforced viewing windows on both long sides.
+        for (int dy = 2; dy <= 3; dy++) {
+            put(w, x, y + dy, z + depth / 2, ModBlocks.REINFORCED_GLASS);
+            put(w, x + width - 1, y + dy, z + depth / 2, ModBlocks.REINFORCED_GLASS);
+        }
+        put(w, x + 2, y + 4, z + 2, ModBlocks.INDUSTRIAL_LIGHT);
+        put(w, x + width - 3, y + 4, z + 2, ModBlocks.INDUSTRIAL_LIGHT);
+        put(w, x + 2, y + 4, z + depth - 3, ModBlocks.INDUSTRIAL_LIGHT);
+        put(w, x + width - 3, y + 4, z + depth - 3, ModBlocks.INDUSTRIAL_LIGHT);
+    }
+
+    private static void buildStarter(ServerWorld w, FoundationData d) {
+        int x = d.facilityX, y = d.facilityY, z = d.facilityZ;
+        shell(w, d, x, y, z, 17, 13);
+
+        // Internal partitions divide the site into a command center, research room,
+        // staff room and a first containment chamber. Doorways remain open.
+        for (int dz = 1; dz < 12; dz++) {
+            if (dz == 5 || dz == 6 || dz == 7) continue;
+            for (int dy = 1; dy <= 3; dy++) put(w, x + 8, y + dy, z + dz, wall(d));
+        }
+        for (int dx = 1; dx < 16; dx++) {
+            if (dx >= 7 && dx <= 9) continue;
+            for (int dy = 1; dy <= 3; dy++) put(w, x + dx, y + dy, z + 6, wall(d));
+        }
+
+        put(w, x + 3, y + 1, z + 3, ModBlocks.DIRECTOR_CONSOLE);
+        put(w, x + 5, y + 1, z + 3, ModBlocks.CCTV_MONITOR);
+        put(w, x + 12, y + 1, z + 3, ModBlocks.RESEARCH_TERMINAL);
+        put(w, x + 14, y + 1, z + 3, ModBlocks.POWER_GENERATOR);
+        put(w, x + 11, y + 1, z + 9, ModBlocks.CONTAINMENT_CELL);
+        put(w, x + 10, y + 3, z + 8, ModBlocks.CCTV_CAMERA);
+        put(w, x + 12, y + 1, z + 8, ModBlocks.CCTV_MONITOR);
+        put(w, x + 14, y + 1, z + 8, ModBlocks.POWER_GENERATOR);
+        put(w, x + 3, y + 1, z + 9, ModBlocks.CAFETERIA);
+        put(w, x + 5, y + 1, z + 9, ModBlocks.MEDICAL_BAY);
+        put(w, x + 2, y + 1, z + 3, ModBlocks.GUARD_POST);
+        // Mark the entrance and the first containment perimeter.
+        for (int dx = 6; dx <= 10; dx++) put(w, x + dx, y + 1, z + 12, ModBlocks.HAZARD_STRIPES);
+        for (int dx = 10; dx <= 15; dx++) put(w, x + dx, y + 1, z + 7, ModBlocks.HAZARD_STRIPES);
+    }
+
+    private static void buildModule(ServerWorld w, FoundationData d, int x, int z, int width, int depth) {
+        shell(w, d, x, d.facilityY, z, width, depth);
+        put(w, x + width / 2, d.facilityY + 1, z, Blocks.AIR);
+        put(w, x + width / 2, d.facilityY + 2, z, Blocks.AIR);
+    }
+
+    public static void perform(ServerPlayerEntity player, FoundationData d, int action) {
+        ServerWorld world = player.getServer().getOverworld();
+        if (!d.facilityBuilt) {
+            ensureStarter(world, d);
+        }
+        int x = d.facilityX, y = d.facilityY, z = d.facilityZ;
+        switch (action) {
+            case 20 -> {
+                if (d.eastWing >= 1) { d.log("Восточное крыло уже построено."); return; }
+                if (!d.spend(85_000)) return;
+                buildModule(world, d, x + 17, z + 2, 9, 9);
+                put(world, x + 21, y + 1, z + 4, ModBlocks.LABORATORY);
+                put(world, x + 23, y + 1, z + 4, ModBlocks.ANOMALY_SCANNER);
+                d.eastWing = 1;
+                d.log("Построено восточное исследовательское крыло. Лаборатория и сканер установлены.");
+            }
+            case 21 -> {
+                if (d.extraChambers >= 5) { d.log("Достигнут лимит дополнительных камер (5)."); return; }
+                if (!d.spend(65_000)) return;
+                int index = d.extraChambers;
+                int cx = x + 4 + (index % 2) * 10;
+                int cz = z - 10 - (index / 2) * 10;
+                buildModule(world, d, cx, cz, 9, 9);
+                put(world, cx + 2, y + 1, cz + 2, ModBlocks.CONTAINMENT_CELL);
+                put(world, cx + 2, y + 3, cz + 2, ModBlocks.CCTV_CAMERA);
+                put(world, cx + 4, y + 1, cz + 6, ModBlocks.CCTV_MONITOR);
+                put(world, cx + 6, y + 1, cz + 2, ModBlocks.POWER_GENERATOR);
+                put(world, cx + 4, y + 1, cz + 4, ModBlocks.SCP_CONTAINMENT_FRAME);
+                d.extraChambers++;
+                d.log("Построена дополнительная камера содержания №" + d.extraChambers + " с отдельным CCTV-контуром.");
+            }
+            case 22 -> {
+                if (d.staffWing >= 1) { d.log("Жилое крыло персонала уже построено."); return; }
+                if (!d.spend(55_000)) return;
+                buildModule(world, d, x - 9, z + 2, 9, 9);
+                put(world, x - 7, y + 1, z + 3, ModBlocks.CAFETERIA);
+                put(world, x - 5, y + 1, z + 3, ModBlocks.MEDICAL_BAY);
+                put(world, x - 3, y + 1, z + 3, ModBlocks.VENTILATION);
+                d.staffWing = 1;
+                d.log("Построено жилое крыло персонала: столовая, медпункт и вентиляция.");
+            }
+            case 23 -> {
+                if (d.powerLevel >= 3) { d.log("Энергосистема уже улучшена до максимума."); return; }
+                long cost = 90_000L * d.powerLevel;
+                if (!d.spend(cost)) return;
+                d.powerLevel++;
+                put(world, x + 14 + d.powerLevel, y + 1, z + 3, ModBlocks.POWER_GENERATOR);
+                put(world, x + 14 + d.powerLevel, y + 1, z + 8, ModBlocks.POWER_GENERATOR);
+                d.log("Установлен дополнительный генератор. Уровень энергосистемы: " + d.powerLevel + "/3.");
+            }
+            case 24 -> {
+                if (!d.spend(15_000)) return;
+                d.facilityStyle = (d.facilityStyle + 1) % 3;
+                reskin(world, d);
+                String[] styles = {"Бетонный комплекс", "Индустриальная сталь", "Светлый лабораторный"};
+                d.log("Стиль комплекса изменён: " + styles[d.facilityStyle] + ".");
+            }
+            default -> { }
+        }
+    }
+
+    private static void reskin(ServerWorld w, FoundationData d) {
+        int x = d.facilityX, y = d.facilityY, z = d.facilityZ;
+        reskinShell(w, d, x, z, 17, 13);
+        if (d.eastWing > 0) reskinShell(w, d, x + 17, z + 2, 9, 9);
+        if (d.staffWing > 0) reskinShell(w, d, x - 9, z + 2, 9, 9);
+        for (int i = 0; i < d.extraChambers; i++) {
+            int cx = x + 4 + (i % 2) * 10;
+            int cz = z - 10 - (i / 2) * 10;
+            reskinShell(w, d, cx, cz, 9, 9);
+        }
+    }
+
+    private static void reskinShell(ServerWorld w, FoundationData d, int x, int z, int width, int depth) {
+        int y = d.facilityY;
+        for (int dx = 0; dx < width; dx++) for (int dz = 0; dz < depth; dz++) {
+            put(w, x + dx, y, z + dz, floor(d));
+            if (dx == 0 || dz == 0 || dx == width - 1 || dz == depth - 1) {
+                for (int dy = 1; dy <= 4; dy++) {
+                    BlockPos p = new BlockPos(x + dx, y + dy, z + dz);
+                    if (!w.getBlockState(p).isOf(ModBlocks.REINFORCED_GLASS)) put(w, x + dx, y + dy, z + dz, wall(d));
+                }
+            }
+            put(w, x + dx, y + 5, z + dz, roof(d));
+        }
+    }
+}
