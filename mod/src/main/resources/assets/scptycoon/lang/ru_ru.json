@@ -7,5 +7,7 @@
   "block.scptycoon.research_terminal": "Исследовательский терминал",
   "block.scptycoon.containment_cell": "Камера содержания",
   "key.scptycoon.console": "Открыть консоль Директора",
-  "key.categories.scptycoon": "SCP: Foundation Tycoon"
+  "key.categories.scptycoon": "SCP: Foundation Tycoon",
+  "block.scptycoon.cctv_camera": "Камера видеонаблюдения",
+  "block.scptycoon.cctv_monitor": "Монитор видеонаблюдения"
 }
