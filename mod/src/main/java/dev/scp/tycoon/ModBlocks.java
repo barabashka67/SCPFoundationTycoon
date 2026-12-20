@@ -21,10 +21,11 @@ import java.util.List;
 public final class ModBlocks {
     private static final List<Block> ALL = new ArrayList<>();
 
-    public static Item SCP173_SPAWN_EGG, SCP049_SPAWN_EGG, SCP096_SPAWN_EGG;
+    public static Item SCP173_SPAWN_EGG, SCP049_SPAWN_EGG, SCP096_SPAWN_EGG, SCIENTIST_SPAWN_EGG, GUARD_SPAWN_EGG, CLASS_D_SPAWN_EGG;
     public static Block DIRECTOR_CONSOLE, RESEARCH_TERMINAL, CONTAINMENT_CELL, STEEL_PLATE,
             REINFORCED_CONCRETE, HAZARD_STRIPES, INDUSTRIAL_LIGHT;
-    public static Block CCTV_CAMERA, CCTV_MONITOR;\n    public static Block CONCRETE_FLOOR, CONCRETE_WALL, REINFORCED_GLASS, SECURITY_DOOR,
+    public static Block CCTV_CAMERA, CCTV_MONITOR;
+    public static Block CONCRETE_FLOOR, CONCRETE_WALL, REINFORCED_GLASS, SECURITY_DOOR,
             CLASS_D_CELL, LABORATORY, POWER_GENERATOR, VENTILATION, MEDICAL_BAY,
             CAFETERIA, GUARD_POST, ANOMALY_SCANNER, SCP_CONTAINMENT_FRAME;
 
@@ -57,7 +58,11 @@ public final class ModBlocks {
         SECURITY_DOOR = reg("security_door", new Block(metal().nonOpaque()));
         CLASS_D_CELL = reg("class_d_cell", new TerminalBlock(metal(), 1));
         LABORATORY = reg("laboratory", new TerminalBlock(metal(), 3));
-        POWER_GENERATOR = reg("power_generator", new Block(metal().luminance(s -> 5)));\n        CCTV_CAMERA = reg("cctv_camera", new Block(metal().luminance(s -> 3)));\n        CCTV_MONITOR = reg("cctv_monitor", new Block(metal().luminance(s -> 5)));
+        POWER_GENERATOR = reg("power_generator", new Block(metal().luminance(s -> 5)));
+        CCTV_CAMERA = reg("cctv_camera", new Block(metal().luminance(s -> 3)));
+        CCTV_MONITOR = reg("cctv_monitor", new Block(metal().luminance(s -> 5)));
+        CCTV_CAMERA = reg("cctv_camera", new Block(metal().luminance(s -> 3)));
+        CCTV_MONITOR = reg("cctv_monitor", new Block(metal().luminance(s -> 5)));
         VENTILATION = reg("ventilation", new Block(metal()));
         MEDICAL_BAY = reg("medical_bay", new TerminalBlock(metal(), 1));
         CAFETERIA = reg("cafeteria", new Block(metal()));
@@ -68,10 +73,13 @@ public final class ModBlocks {
         SCP173_SPAWN_EGG = Registry.register(Registries.ITEM, ScpTycoon.id("scp_173_spawn_egg"), new SpawnEggItem(dev.scp.tycoon.entity.ModEntities.SCP_173, 0x8B8178, 0x3B302B, new FabricItemSettings()));
         SCP049_SPAWN_EGG = Registry.register(Registries.ITEM, ScpTycoon.id("scp_049_spawn_egg"), new SpawnEggItem(dev.scp.tycoon.entity.ModEntities.SCP_049, 0x34383C, 0xD8D0B8, new FabricItemSettings()));
         SCP096_SPAWN_EGG = Registry.register(Registries.ITEM, ScpTycoon.id("scp_096_spawn_egg"), new SpawnEggItem(dev.scp.tycoon.entity.ModEntities.SCP_096, 0xC8C0B5, 0x8A1717, new FabricItemSettings()));
+        SCIENTIST_SPAWN_EGG = Registry.register(Registries.ITEM, ScpTycoon.id("scientist_spawn_egg"), new SpawnEggItem(dev.scp.tycoon.entity.ModEntities.SCIENTIST, 0xD8D2B9, 0x34465C, new FabricItemSettings()));
+        GUARD_SPAWN_EGG = Registry.register(Registries.ITEM, ScpTycoon.id("guard_spawn_egg"), new SpawnEggItem(dev.scp.tycoon.entity.ModEntities.GUARD, 0x303943, 0x9A2525, new FabricItemSettings()));
+        CLASS_D_SPAWN_EGG = Registry.register(Registries.ITEM, ScpTycoon.id("class_d_spawn_egg"), new SpawnEggItem(dev.scp.tycoon.entity.ModEntities.CLASS_D, 0xC06A32, 0xE7B27A, new FabricItemSettings()));
         Registry.register(Registries.ITEM_GROUP, ScpTycoon.id("main"), FabricItemGroup.builder()
                 .icon(() -> new ItemStack(DIRECTOR_CONSOLE))
                 .displayName(Text.literal("SCP: Foundation Tycoon"))
-                .entries((ctx, entries) -> { ALL.forEach(b -> entries.add(b.asItem())); entries.add(SCP173_SPAWN_EGG); entries.add(SCP049_SPAWN_EGG); entries.add(SCP096_SPAWN_EGG); })
+                .entries((ctx, entries) -> { ALL.forEach(b -> entries.add(b.asItem())); entries.add(SCP173_SPAWN_EGG); entries.add(SCP049_SPAWN_EGG); entries.add(SCP096_SPAWN_EGG); entries.add(SCIENTIST_SPAWN_EGG); entries.add(GUARD_SPAWN_EGG); entries.add(CLASS_D_SPAWN_EGG); })
                 .build());
     }
 }
