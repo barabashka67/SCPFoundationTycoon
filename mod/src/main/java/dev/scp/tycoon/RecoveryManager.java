@@ -91,7 +91,7 @@ public final class RecoveryManager {
         List<UUID> complete=new ArrayList<>();
         for(Mission m:MISSIONS.values()) {
             m.ticks++;
-            if(m.ticks<240) continue;
+            if(m.ticks<2400) continue;
             Entity subject=world.getEntity(m.subject);
             if(subject!=null && !subject.isRemoved()) {
                 FoundationData data=FoundationState.get(server).of(m.owner);
