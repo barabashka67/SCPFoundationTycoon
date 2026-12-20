@@ -68,6 +68,8 @@ public final class Structures {
         fill(w, o, 4, 1, 40, 4, 10, 44, Blocks.IRON_BLOCK.getDefaultState());
         fill(w, o, -3, 11, 40, 3, 11, 44, Blocks.IRON_BLOCK.getDefaultState());
         fill(w, o, -2, 12, 41, 2, 12, 43, Blocks.IRON_TRAPDOOR.getDefaultState());
+        // Лестничный подъём из подземного вестибюля к наземному КПП.
+        fill(w, o, 0, 1, 42, 0, 11, 42, Blocks.SCAFFOLDING.getDefaultState());
     }
 
     // ---------- здание-коробка ----------
