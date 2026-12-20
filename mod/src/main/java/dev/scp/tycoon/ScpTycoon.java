@@ -64,7 +64,15 @@ public class ScpTycoon implements ModInitializer {
             FoundationState st = FoundationState.get(server);
             for (ServerPlayerEntity p : server.getPlayerManager().getPlayerList()) {
                 FoundationData d = st.of(p.getUuid());
+                int oldStaff = d.staff;
+                int oldDClass = d.dclass;
                 d.runCycle();
+                if (d.dclass < oldDClass) FoundationBuilder.removeRecruits(server.getOverworld(), d, 2, oldDClass - d.dclass);
+                if (d.staff < oldStaff) {
+                    int losses = oldStaff - d.staff;
+                    int removed = FoundationBuilder.removeRecruits(server.getOverworld(), d, 0, losses);
+                    if (removed < losses) FoundationBuilder.removeRecruits(server.getOverworld(), d, 1, losses - removed);
+                }
                 Net.sendState(p, d, -1);
             }
             st.markDirty();
