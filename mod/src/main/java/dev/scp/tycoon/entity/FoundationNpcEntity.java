@@ -35,5 +35,8 @@ public class FoundationNpcEntity extends ZombieEntity {
     }
 
     @Override
+    protected boolean burnsInDaylight() { return false; }
+
+    @Override
     public boolean cannotDespawn() { return true; }
 }
