@@ -266,7 +266,7 @@ public final class FoundationBuilder {
         switch (action) {
             case 20 -> {
                 if (d.eastWing >= 1) { d.log("Восточное крыло уже построено."); return; }
-                if (!d.spend(85_000)) return;
+                if (!d.spend(450_000)) return;
                 buildModule(world, d, x + 17, z + 2, 9, 9);
                 put(world, x + 21, y + 1, z + 4, ModBlocks.LABORATORY);
                 put(world, x + 23, y + 1, z + 4, ModBlocks.ANOMALY_SCANNER);
@@ -274,8 +274,8 @@ public final class FoundationBuilder {
                 d.log("Построено восточное исследовательское крыло. Лаборатория и сканер установлены.");
             }
             case 21 -> {
-                if (d.extraChambers >= 5) { d.log("Достигнут лимит дополнительных камер (5)."); return; }
-                if (!d.spend(65_000)) return;
+                if (d.extraChambers >= 12) { d.log("Достигнут лимит дополнительных камер (12)."); return; }
+                if (!d.spend(350_000)) return;
                 int index = d.extraChambers;
                 int cx = x + 4;
                 int cz = z - 10 - index * 10;
@@ -291,7 +291,7 @@ public final class FoundationBuilder {
             }
             case 22 -> {
                 if (d.staffWing >= 1) { d.log("Жилое крыло персонала уже построено."); return; }
-                if (!d.spend(55_000)) return;
+                if (!d.spend(300_000)) return;
                 buildModule(world, d, x - 9, z + 2, 9, 9);
                 for (int dy = 1; dy <= 2; dy++) {
                     put(world, x, y + dy, z + 6, Blocks.AIR);
@@ -304,12 +304,12 @@ public final class FoundationBuilder {
                 d.log("Построено жилое крыло персонала: столовая, медпункт и вентиляция.");
             }
             case 23 -> {
-                if (d.powerLevel >= 3) { d.log("Энергосистема уже улучшена до максимума."); return; }
-                long cost = 90_000L * d.powerLevel;
+                if (d.powerLevel >= 5) { d.log("Энергосистема уже улучшена до максимума."); return; }
+                long cost = 500_000L * d.powerLevel * d.powerLevel;
                 if (!d.spend(cost)) return;
                 d.powerLevel++;
                 put(world, x + 14, y + 1, z + 3 + d.powerLevel, ModBlocks.POWER_GENERATOR);
-                d.log("Установлен дополнительный генератор. Уровень энергосистемы: " + d.powerLevel + "/3.");
+                d.log("Установлен дополнительный генератор. Уровень энергосистемы: " + d.powerLevel + "/5.");
             }
             case 24 -> {
                 if (!d.spend(15_000)) return;
