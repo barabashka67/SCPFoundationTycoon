@@ -10,6 +10,8 @@ import net.minecraft.entity.ai.goal.WanderAroundFarGoal;
 import net.minecraft.entity.mob.ZombieEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.hit.HitResult;
+import net.minecraft.world.RaycastContext;
 import net.minecraft.world.World;
 
 /**
@@ -59,7 +61,12 @@ public class Scp173Entity extends ZombieEntity {
                     if (!this.getWorld().getBlockState(camera).isOf(ModBlocks.CCTV_CAMERA)) continue;
                     BlockPos cameraPos = camera.toImmutable();
                     if (hasNearbyBlock(cameraPos, ModBlocks.CCTV_MONITOR, 12)
-                            && hasNearbyBlock(cameraPos, ModBlocks.POWER_GENERATOR, 16)) return true;
+                            && hasNearbyBlock(cameraPos, ModBlocks.POWER_GENERATOR, 16)) {
+                        var view = this.getWorld().raycast(new RaycastContext(
+                                cameraPos.toCenterPos(), this.getPos().add(0.0D, 0.8D, 0.0D),
+                                RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, this));
+                        if (view.getType() == HitResult.Type.MISS) return true;
+                    }
                 }
             }
         }
