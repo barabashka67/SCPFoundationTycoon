@@ -5,12 +5,12 @@ import net.minecraft.entity.ai.goal.LookAtEntityGoal;
 import net.minecraft.entity.ai.goal.LookAroundGoal;
 import net.minecraft.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.entity.ai.goal.WanderAroundFarGoal;
-import net.minecraft.entity.mob.HostileEntity;
+import net.minecraft.entity.mob.ZombieEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.world.World;
 
 /** First physical anomaly: SCP-173. It freezes while a player is watching it. */
-public class Scp173Entity extends HostileEntity {
+public class Scp173Entity extends ZombieEntity {
     public Scp173Entity(EntityType<? extends Scp173Entity> type, World world) {
         super(type, world);
         this.experiencePoints = 12;
@@ -35,7 +35,7 @@ public class Scp173Entity extends HostileEntity {
             this.getNavigation().stop();
             this.setVelocity(0.0D, this.getVelocity().y, 0.0D);
         } else if (this.getTarget() == null) {
-            this.setMovementSpeed(0.42D);
+            this.setMovementSpeed(0.42F);
         }
     }
 
