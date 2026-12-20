@@ -63,6 +63,8 @@ public class ConsoleScreen extends Screen {
                 items.add(new Item("Охрана +5%  " + k(d.securityCost()), "Меньше шанс прорыва содержания.", 3, 0));
                 items.add(new Item("Маяк содержания  $20K", "ПКМ по дикой аномалии: группа захвата отвезёт её в камеру.", 10, 0));
                 items.add(new Item("Камера наблюдения  $5K", "Ставится в камеру. Без неё SCP-173 прорывается!", 11, 0));
+                items.add(new Item(d.lockdown ? "Снять протокол изоляции" : "АВАРИЙНАЯ ИЗОЛЯЦИЯ", "Закрывает объект на 60 секунд и снижает риск прорыва. Повторное нажатие снимает блокировку.", 13, 0));
+                items.add(new Item("Энергосистема: уровень " + d.powerLevel + "  " + k(d.powerCost()), "Улучшает питание комплекса и усиливает общую безопасность. Максимум 5 уровней.", 14, 0));
             }
             case 2 -> {
                 for (int i = 0; i < Structures.SECS.length; i++) {
@@ -153,14 +155,15 @@ public class ConsoleScreen extends Screen {
                 line(c, 1, "Доход/день: +" + FoundationData.fmt(d.income()) + "   Расход: -" + FoundationData.fmt(d.upkeep()), 0xDDDDDD);
                 line(c, 2, "День " + d.day + "   Уровень Фонда: " + d.level + "/" + FoundationData.MAX_LEVEL, 0xDDDDDD);
                 line(c, 3, "Штат: " + d.staff() + "/" + d.maxStaff() + "   Класс-D: " + d.dclass + "/" + d.maxDClass() + "   МОГ: " + d.mtf + "/" + d.maxMtf(), 0xDDDDDD);
-                line(c, 4, "Охрана: " + d.guards() + "   Безопасность: " + d.security + "%", 0xDDDDDD);
+                line(c, 4, "Охрана: " + d.guards() + "   Безопасность: " + d.effectiveSecurity() + "%   Питание: " + d.powerLevel + "/5", 0xDDDDDD);
                 line(c, 5, "Аномалии: " + d.countCls(0) + " Safe / " + d.countCls(1) + " Euclid / " + d.countCls(2) + " Keter  (" + d.anomalies() + "/" + d.capacity() + ")", 0xFFD25A);
                 line(c, 6, "Очки исследований: " + d.research + "   Доверие О5: " + d.favor + "%", d.favor < 20 ? 0xFF5555 : 0x6FB6FF);
                 line(c, 7, "Прорывов: " + d.breaches + "   Потери Класса-D: " + d.dclassDead + "   Опытов: " + d.experiments, 0xAAAAAA);
                 c.drawText(textRenderer, textRenderer.trimToWidth(d.nextStep(), 320), px + 112, py + 150, 0xFFE08A, false);
                 c.drawText(textRenderer, "Клавиша K открывает это меню в любом месте.", px + 112, py + 166, 0x888888, false);
             }
-            case 1 -> { line(c, 0, "Персонал", 0xFFFFFF); line(c, 1, "Штат " + d.staff() + "/" + d.maxStaff() + "  ·  Класс-D " + d.dclass + "/" + d.maxDClass(), 0xDDDDDD); line(c, 2, "МОГ " + d.mtf + "/" + d.maxMtf() + "  ·  Охрана " + d.guards() + "  ·  Безопасность " + d.security + "%", 0xDDDDDD); line(c, 3, "Баланс: " + FoundationData.fmt(d.money), 0x55FF55); }
+            case 1 -> { line(c, 0, "Персонал", 0xFFFFFF); line(c, 1, "Штат " + d.staff() + "/" + d.maxStaff() + "  ·  Класс-D " + d.dclass + "/" + d.maxDClass(), 0xDDDDDD); line(c, 2, "МОГ " + d.mtf + "/" + d.maxMtf() + "  ·  Охрана " + d.guards() + "  ·  Безопасность " + d.effectiveSecurity() + "%", 0xDDDDDD);
+                line(c, 3, "Энергосистема: " + d.powerLevel + "/5  ·  Протокол: " + (d.lockdown ? "ИЗОЛЯЦИЯ АКТИВНА" : "штатный режим"), d.lockdown ? 0xFF5555 : 0x55FF55); line(c, 4, "Баланс: " + FoundationData.fmt(d.money), 0x55FF55); }
             case 2 -> { line(c, 0, "Постройки и оформление базы", 0xFFFFFF); line(c, 1, "Камер: " + d.anomalies() + "/" + d.capacity() + " (слотов " + d.cellSlots() + ")", 0xDDDDDD); line(c, 2, "Баланс: " + FoundationData.fmt(d.money) + "   Наведите на кнопку — описание", 0x55FF55); }
             case 3 -> { line(c, 0, "Каталог содержания", 0xFFFFFF); line(c, 1, "Заказ → аномалия появляется у ворот, группа ведёт её в камеру.", 0xAAAAAA); line(c, 2, "Свободно камер: " + Math.max(0, d.capacity() - d.anomalies()) + "   Баланс: " + FoundationData.fmt(d.money), 0x55FF55); }
             case 4 -> { c.drawText(textRenderer, "Лаборатория аномалий", px + 112, py + 30 - 8 + 0, 0xFFFFFF, false); line(c, 9, "Собственные аномалии: " + d.custom.size() + "/12   ОИ: " + d.research, 0xDDDDDD); line(c, 10, "Созданные SCP появятся в «Содержание».", 0x888888); }
