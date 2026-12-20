@@ -80,6 +80,18 @@ draw.point((14, 11), fill=(255, 65, 35, 255))
 for x,y in [(22,23),(26,28),(19,30),(29,21),(35,35),(39,43),(44,24),(49,52)]:
     draw.line([x,y,x+2,y+2], fill=(48,42,39,255), width=1)
 scp.save(entity_dir / "scp_173.png")
+# Palette variants for the Plague Doctor and the Shy Guy.
+for filename, tint, mark in [("scp_049.png", (58, 62, 66), (155, 25, 20)), ("scp_096.png", (205, 198, 185), (115, 25, 22))]:
+    variant = scp.copy()
+    vp = variant.load()
+    for x in range(64):
+        for y in range(64):
+            r,g,b,a = vp[x,y]
+            if a:
+                vp[x,y] = (min(255,int(r*tint[0]/126)), min(255,int(g*tint[1]/119)), min(255,int(b*tint[2]/105)), a)
+    vd = ImageDraw.Draw(variant)
+    vd.line([9,13,14,13], fill=(*mark,255), width=2)
+    variant.save(entity_dir / filename)
 
 for name,(base,accent,pattern,kind) in BLOCKS.items():
     TEX.mkdir(parents=True,exist_ok=True)
@@ -94,7 +106,7 @@ ru={f"block.scptycoon.{n}":v for n,v in NAMES.items()}
 for d,k,v in [(en,"key.scptycoon.console","Open Director Console"),(ru,"key.scptycoon.console","Открыть консоль Директора")]: d[k]=v
 en["key.categories.scptycoon"]="SCP: Foundation Tycoon"; ru["key.categories.scptycoon"]="SCP: Foundation Tycoon"
 write(RES/"assets/scptycoon/lang/en_us.json",en); write(RES/"assets/scptycoon/lang/ru_ru.json",ru)
-write(RES/"assets/scptycoon/models/item/scp_173_spawn_egg.json", {"parent":"minecraft:item/template_spawn_egg"})
+for egg in ("scp_173", "scp_049", "scp_096"):\n    write(RES/f"assets/scptycoon/models/item/{egg}_spawn_egg.json", {"parent":"minecraft:item/template_spawn_egg"})
 
 def logo(size=512,color=(255,255,255,255)):
     S=size*4; im=Image.new("RGBA",(S,S),(0,0,0,0)); d=ImageDraw.Draw(im); c=S/2
