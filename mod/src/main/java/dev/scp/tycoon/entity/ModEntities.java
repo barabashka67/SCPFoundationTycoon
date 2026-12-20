@@ -22,6 +22,24 @@ public final class ModEntities {
                     .build()
     );
 
+    public static final EntityType<Scp049Entity> SCP_049 = Registry.register(Registries.ENTITY_TYPE, ScpTycoon.id("scp_049"),
+            FabricEntityTypeBuilder.<Scp049Entity>create(SpawnGroup.MONSTER, Scp049Entity::new)
+                    .dimensions(EntityDimensions.fixed(0.6F, 1.95F)).trackRangeBlocks(64).trackedUpdateRate(2).build());
+    public static final EntityType<Scp096Entity> SCP_096 = Registry.register(Registries.ENTITY_TYPE, ScpTycoon.id("scp_096"),
+            FabricEntityTypeBuilder.<Scp096Entity>create(SpawnGroup.MONSTER, Scp096Entity::new)
+                    .dimensions(EntityDimensions.fixed(0.6F, 2.4F)).trackRangeBlocks(80).trackedUpdateRate(2).build());
+
+    public static DefaultAttributeContainer.Builder create049Attributes() {
+        return PathAwareEntity.createMobAttributes().add(EntityAttributes.GENERIC_MAX_HEALTH, 60.0D)
+                .add(EntityAttributes.GENERIC_MOVEMENT_SPEED, 0.25D).add(EntityAttributes.GENERIC_ATTACK_DAMAGE, 9.0D)
+                .add(EntityAttributes.GENERIC_FOLLOW_RANGE, 32.0D);
+    }
+    public static DefaultAttributeContainer.Builder create096Attributes() {
+        return PathAwareEntity.createMobAttributes().add(EntityAttributes.GENERIC_MAX_HEALTH, 120.0D)
+                .add(EntityAttributes.GENERIC_MOVEMENT_SPEED, 0.35D).add(EntityAttributes.GENERIC_ATTACK_DAMAGE, 18.0D)
+                .add(EntityAttributes.GENERIC_FOLLOW_RANGE, 48.0D);
+    }
+
     private ModEntities() { }
 
     public static void register() { }
