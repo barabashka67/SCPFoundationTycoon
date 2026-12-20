@@ -3,7 +3,6 @@ package dev.scp.tycoon.client;
 import dev.scp.tycoon.entity.ScpAnomalyEntity;
 import net.minecraft.client.render.entity.EntityRendererFactory;
 import net.minecraft.client.render.entity.MobEntityRenderer;
-import net.minecraft.client.render.entity.EntityModelLayers;
 import net.minecraft.client.render.entity.model.EntityModelLayer;
 import net.minecraft.util.Identifier;
 
