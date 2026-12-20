@@ -1,0 +1,10 @@
+<Application x:Class="SCPFoundationLauncher.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             StartupUri="MainWindow.xaml">
+    <Application.Resources>
+        <SolidColorBrush x:Key="PanelBrush" Color="#171A1D"/>
+        <SolidColorBrush x:Key="AccentBrush" Color="#B3262D"/>
+        <SolidColorBrush x:Key="MutedBrush" Color="#9AA1A8"/>
+    </Application.Resources>
+</Application>
