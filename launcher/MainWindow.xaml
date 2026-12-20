@@ -73,10 +73,9 @@
                 <StackPanel Grid.Row="1" Margin="8,0">
                     <Button Style="{StaticResource NavButton}" Content="⌂   Главная" Tag="0" Click="Navigate_Click" Background="#512027" Foreground="White"/>
                     <Button Style="{StaticResource NavButton}" Content="♙   Скины" Tag="1" Click="Navigate_Click"/>
-                    <Button Style="{StaticResource NavButton}" Content="⬡   Модели SCP" Tag="2" Click="Navigate_Click"/>
-                    <Button Style="{StaticResource NavButton}" Content="⚙   Настройки" Tag="3" Click="Navigate_Click"/>
-                    <Button Style="{StaticResource NavButton}" Content="▥   Достижения" Tag="4" Click="Navigate_Click"/>
-                    <Button Style="{StaticResource NavButton}" Content="ⓘ   О проекте" Tag="5" Click="Navigate_Click"/>
+                    <Button Style="{StaticResource NavButton}" Content="⚙   Настройки" Tag="2" Click="Navigate_Click"/>
+                    <Button Style="{StaticResource NavButton}" Content="▥   Достижения" Tag="3" Click="Navigate_Click"/>
+                    <Button Style="{StaticResource NavButton}" Content="ⓘ   О проекте" Tag="4" Click="Navigate_Click"/>
                 </StackPanel>
                 <Border Grid.Row="2" Background="#0B0E12" CornerRadius="7" Padding="12" Margin="10">
                     <StackPanel>
@@ -191,20 +190,6 @@
                                     <WrapPanel><Button Content="ВЫБРАТЬ PNG-СКИН" Background="#B91F2B" Click="ChooseSkin_Click"/><Button Content="ОТКРЫТЬ ПАПКУ" Margin="10,0,0,0" Click="OpenSkinsFolder_Click"/></WrapPanel>
                                 </StackPanel>
                             </Border>
-                        </StackPanel>
-                    </ScrollViewer>
-                </TabItem>
-                <TabItem>
-                    <ScrollViewer Margin="24">
-                        <StackPanel>
-                            <TextBlock Text="БИБЛИОТЕКА АНОМАЛИЙ" FontSize="27" FontWeight="Bold"/>
-                            <TextBlock Text="Каталог планируемых и реализуемых объектов Фонда." Foreground="#A7B0BB" Margin="0,8,0,18"/>
-                            <UniformGrid Columns="2">
-                                <Border Style="{StaticResource PanelBorder}" Padding="20" Margin="0,0,12,12"><StackPanel><TextBlock Text="SCP-173" Foreground="#E35B65" FontSize="20" FontWeight="Bold"/><TextBlock Text="Скульптура • Евклид" Margin="0,7,0,0"/><TextBlock Text="Основная аномалия первой альфы. Механика поведения ещё разрабатывается." Foreground="#A7B0BB" TextWrapping="Wrap" Margin="0,9,0,0"/></StackPanel></Border>
-                                <Border Style="{StaticResource PanelBorder}" Padding="20" Margin="0,0,0,12"><StackPanel><TextBlock Text="SCP-096" Foreground="#E35B65" FontSize="20" FontWeight="Bold"/><TextBlock Text="Застенчивый • Евклид" Margin="0,7,0,0"/><TextBlock Text="Запланированы отдельная модель, анимации и реакция на визуальный контакт." Foreground="#A7B0BB" TextWrapping="Wrap" Margin="0,9,0,0"/></StackPanel></Border>
-                                <Border Style="{StaticResource PanelBorder}" Padding="20" Margin="0,0,12,12"><StackPanel><TextBlock Text="SCP-106" Foreground="#E35B65" FontSize="20" FontWeight="Bold"/><TextBlock Text="Старик • Кетер" Margin="0,7,0,0"/><TextBlock Text="Планируются порталы, коррозия и камера содержания." Foreground="#A7B0BB" TextWrapping="Wrap" Margin="0,9,0,0"/></StackPanel></Border>
-                                <Border Style="{StaticResource PanelBorder}" Padding="20" Margin="0,0,0,12"><StackPanel><TextBlock Text="SCP-049" Foreground="#E35B65" FontSize="20" FontWeight="Bold"/><TextBlock Text="Чумной доктор • Евклид" Margin="0,7,0,0"/><TextBlock Text="Планируются уникальная модель, диалоги и взаимодействие с персоналом." Foreground="#A7B0BB" TextWrapping="Wrap" Margin="0,9,0,0"/></StackPanel></Border>
-                            </UniformGrid>
                         </StackPanel>
                     </ScrollViewer>
                 </TabItem>
