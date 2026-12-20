@@ -47,7 +47,11 @@ BLOCKS = {
 "security_door":((55,60,68,255),(190,35,28,255),"stripe","all"),
 "class_d_cell":((75,67,62,255),(220,125,65,255),"panel","column"),
 "laboratory":((58,68,76,255),(80,175,220,255),"panel","column"),
-"power_generator":((54,59,64,255),(235,180,35,255),"panel","all"),\n"cctv_camera":((38,43,50,255),(90,210,220,255),"panel","all"),\n"cctv_monitor":((25,32,40,255),(60,220,170,255),"panel","all"),
+"power_generator":((54,59,64,255),(235,180,35,255),"panel","all"),
+"cctv_camera":((38,43,50,255),(90,210,220,255),"panel","all"),
+"cctv_monitor":((25,32,40,255),(60,220,170,255),"panel","all"),
+"cctv_camera":((38,43,50,255),(90,210,220,255),"panel","all"),
+"cctv_monitor":((25,32,40,255),(60,220,170,255),"panel","all"),
 "ventilation":((90,96,102,255),(150,155,165,255),"grid","all"),
 "medical_bay":((225,225,218,255),(190,35,35,255),"cross","column"),
 "cafeteria":((105,90,70,255),(210,175,105,255),"panel","all"),
@@ -59,7 +63,7 @@ NAMES = {
 "steel_plate":"Стальная плита","reinforced_concrete":"Армированный бетон","hazard_stripes":"Предупреждающие полосы","industrial_light":"Промышленный светильник",
 "director_console":"Консоль Директора","research_terminal":"Исследовательский терминал","containment_cell":"Камера содержания",
 "concrete_floor":"Бетонный пол","concrete_wall":"Бетонная стена","reinforced_glass":"Бронированное стекло","security_door":"Защитная дверь",
-"class_d_cell":"Камера Класса-D","laboratory":"Лаборатория","power_generator":"Генератор питания","cctv_camera":"Камера видеонаблюдения","cctv_monitor":"Монитор видеонаблюдения","ventilation":"Вентиляция",
+"class_d_cell":"Камера Класса-D","laboratory":"Лаборатория","power_generator":"Генератор питания","cctv_camera":"Камера видеонаблюдения","cctv_monitor":"Монитор видеонаблюдения","cctv_camera":"Камера видеонаблюдения","cctv_monitor":"Монитор видеонаблюдения","ventilation":"Вентиляция",
 "medical_bay":"Медицинский блок","cafeteria":"Столовая","guard_post":"Пост охраны","anomaly_scanner":"Сканер аномалий","scp_containment_frame":"Каркас камеры SCP"
 }
 # SCP-173 texture uses the vanilla zombie UV layout but a cracked concrete palette.
@@ -93,6 +97,27 @@ for filename, tint, mark in [("scp_049.png", (58, 62, 66), (155, 25, 20)), ("scp
     vd.line([9,13,14,13], fill=(*mark,255), width=2)
     variant.save(entity_dir / filename)
 
+# Simple role uniforms using the same humanoid UV layout as the registered NPC renderer.
+for filename, tint, accent in [
+    ("scientist.png", (205, 205, 190), (55, 95, 130)),
+    ("guard.png", (48, 56, 68), (155, 35, 30)),
+    ("class_d.png", (190, 105, 48), (235, 185, 115)),
+]:
+    uniform = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+    up = uniform.load()
+    for x in range(64):
+        for y in range(64):
+            if (x < 32 and y < 32) or (16 <= x < 56 and 16 <= y < 64):
+                if y >= 16:
+                    stripe = y >= 32 and x >= 20 and x <= 44
+                    color = accent if stripe else tint
+                else:
+                    color = (185, 155, 125)
+                grain = random.randint(-5, 5)
+                up[x,y] = tuple(max(0,min(255,v+grain)) for v in color) + (255,)
+    ImageDraw.Draw(uniform).rectangle([20, 34, 27, 39], fill=(*accent,255))
+    uniform.save(entity_dir / filename)
+
 for name,(base,accent,pattern,kind) in BLOCKS.items():
     TEX.mkdir(parents=True,exist_ok=True)
     tile(base,accent,pattern).save(TEX/f"{name}.png")
@@ -106,7 +131,7 @@ ru={f"block.scptycoon.{n}":v for n,v in NAMES.items()}
 for d,k,v in [(en,"key.scptycoon.console","Open Director Console"),(ru,"key.scptycoon.console","Открыть консоль Директора")]: d[k]=v
 en["key.categories.scptycoon"]="SCP: Foundation Tycoon"; ru["key.categories.scptycoon"]="SCP: Foundation Tycoon"
 write(RES/"assets/scptycoon/lang/en_us.json",en); write(RES/"assets/scptycoon/lang/ru_ru.json",ru)
-for egg in ("scp_173", "scp_049", "scp_096"):
+for egg in ("scp_173", "scp_049", "scp_096", "scientist", "guard", "class_d"):
     write(RES/f"assets/scptycoon/models/item/{egg}_spawn_egg.json", {"parent":"minecraft:item/template_spawn_egg"})
 
 def logo(size=512,color=(255,255,255,255)):
