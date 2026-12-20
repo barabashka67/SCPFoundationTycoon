@@ -95,11 +95,62 @@ public class ScpEntity extends PathAwareEntity {
         goalSelector.add(0, new SwimGoal(this));
         goalSelector.add(1, new GoToCell(this));
         goalSelector.add(2, new MeleeAttackGoal(this, 1.15, false));
+        goalSelector.add(3, new PlayerAwareness(this));
         goalSelector.add(5, new WanderAroundFarGoal(this, 0.8) {
             @Override public boolean canStart() { return getState() >= BREACHED && getTarget() == null && super.canStart(); }
         });
         goalSelector.add(6, new LookAtEntityGoal(this, PlayerEntity.class, 8f));
         targetSelector.add(1, new ActiveTargetGoal<>(this, LivingEntity.class, 10, true, false, e -> shouldAttack(e)));
+    }
+
+    /**
+     * Аномалии не игнорируют игроков: дикие объекты замечают, изучают и преследуют
+     * нарушителей; агрессивные экземпляры сокращают дистанцию. SCP-096 переходит
+     * в режим ярости, когда игрок смотрит ему в лицо.
+     */
+    static class PlayerAwareness extends Goal {
+        private final ScpEntity entity;
+        private PlayerEntity observed;
+        PlayerAwareness(ScpEntity entity) {
+            this.entity = entity;
+            setControls(EnumSet.of(Control.LOOK, Control.MOVE));
+        }
+        @Override public boolean canStart() {
+            if (entity.getState() != WILD && entity.getState() != BREACHED) return false;
+            observed = entity.getWorld().getClosestPlayer(entity, 20.0);
+            return observed != null && !observed.isSpectator() && !observed.isCreative();
+        }
+        @Override public boolean shouldContinue() {
+            return observed != null && observed.isAlive()
+                    && (entity.getState() == WILD || entity.getState() == BREACHED)
+                    && entity.squaredDistanceTo(observed) < 24 * 24;
+        }
+        @Override public void stop() { observed = null; entity.getNavigation().stop(); }
+        @Override public void tick() {
+            if (observed == null) return;
+            entity.getLookControl().lookAt(observed, 30.0f, 30.0f);
+            // SCP-096 реагирует именно на зрительный контакт, а не на одно присутствие.
+            if (entity.base() == Scp.S096 && entity.getState() == WILD && entity.age % 5 == 0) {
+                Vec3d toFace = entity.getEyePos().subtract(observed.getEyePos()).normalize();
+                if (observed.getRotationVec(1.0f).dotProduct(toFace) > 0.82 && observed.canSee(entity)) {
+                    entity.breach();
+                    entity.getNavigation().startMovingTo(observed, 1.35);
+                    return;
+                }
+            }
+            // Нейтральные SCP подходят изучить игрока, но не атакуют автоматически.
+            // Агрессивные виды и объекты после прорыва идут за игроком.
+            boolean aggressive = entity.getState() == BREACHED || entity.getCls() >= 1;
+            if (entity.age % 12 == 0) {
+                double distance = entity.squaredDistanceTo(observed);
+                if (aggressive && distance > 3.5 * 3.5)
+                    entity.getNavigation().startMovingTo(observed, 1.12);
+                else if (!aggressive && distance > 5.0 * 5.0)
+                    entity.getNavigation().startMovingTo(observed, 0.72);
+                else if (distance <= 5.0 * 5.0)
+                    entity.getNavigation().stop();
+            }
+        }
     }
 
     private boolean shouldAttack(LivingEntity e) {
