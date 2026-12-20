@@ -63,7 +63,7 @@ NAMES = {
 "steel_plate":"Стальная плита","reinforced_concrete":"Армированный бетон","hazard_stripes":"Предупреждающие полосы","industrial_light":"Промышленный светильник",
 "director_console":"Консоль Директора","research_terminal":"Исследовательский терминал","containment_cell":"Камера содержания",
 "concrete_floor":"Бетонный пол","concrete_wall":"Бетонная стена","reinforced_glass":"Бронированное стекло","security_door":"Защитная дверь",
-"class_d_cell":"Камера Класса-D","laboratory":"Лаборатория","power_generator":"Генератор питания","cctv_camera":"Камера видеонаблюдения","cctv_monitor":"Монитор видеонаблюдения","cctv_camera":"Камера видеонаблюдения","cctv_monitor":"Монитор видеонаблюдения","ventilation":"Вентиляция",
+"class_d_cell":"Камера Класса-D","laboratory":"Лаборатория","power_generator":"Генератор питания","cctv_camera":"Камера видеонаблюдения","cctv_monitor":"Монитор видеонаблюдения","ventilation":"Вентиляция",
 "medical_bay":"Медицинский блок","cafeteria":"Столовая","guard_post":"Пост охраны","anomaly_scanner":"Сканер аномалий","scp_containment_frame":"Каркас камеры SCP"
 }
 # SCP-173 texture uses the vanilla zombie UV layout but a cracked concrete palette.
