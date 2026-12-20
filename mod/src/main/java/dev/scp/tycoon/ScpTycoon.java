@@ -20,6 +20,8 @@ public class ScpTycoon implements ModInitializer {
     public void onInitialize() {
         ModEntities.register();
         FabricDefaultAttributeRegistry.register(ModEntities.SCP_173, ModEntities.create173Attributes());
+        FabricDefaultAttributeRegistry.register(ModEntities.SCP_049, ModEntities.create049Attributes());
+        FabricDefaultAttributeRegistry.register(ModEntities.SCP_096, ModEntities.create096Attributes());
         ModBlocks.register();
         Net.registerServer();
 
@@ -36,7 +38,10 @@ public class ScpTycoon implements ModInitializer {
             if (world.getLightLevel(pos) > 7 || !world.getBlockState(pos).isAir()
                     || !world.getBlockState(pos.up()).isAir()
                     || !world.getBlockState(pos.down()).isSolidBlock(world, pos.down())) return;
-            ModEntities.SCP_173.spawn(world, pos, net.minecraft.entity.SpawnReason.EVENT);
+            int anomalyRoll = world.getRandom().nextInt(3);
+            if (anomalyRoll == 0) ModEntities.SCP_173.spawn(world, pos, net.minecraft.entity.SpawnReason.EVENT);
+            else if (anomalyRoll == 1) ModEntities.SCP_049.spawn(world, pos, net.minecraft.entity.SpawnReason.EVENT);
+            else ModEntities.SCP_096.spawn(world, pos, net.minecraft.entity.SpawnReason.EVENT);
         });
 
         // Экономический цикл
