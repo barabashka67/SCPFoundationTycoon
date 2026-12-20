@@ -59,7 +59,7 @@ public final class ModBlocks {
         MEDICAL_BAY = reg("medical_bay", new TerminalBlock(metal(), 1));
         CAFETERIA = reg("cafeteria", new Block(metal()));
         GUARD_POST = reg("guard_post", new TerminalBlock(metal(), 1));
-        ANOMALY_SCANNER = reg("anomaly_scanner", new TerminalBlock(metal(), 4));
+        ANOMALY_SCANNER = reg("anomaly_scanner", new TerminalBlock(metal(), 6));
         SCP_CONTAINMENT_FRAME = reg("scp_containment_frame", new Block(metal()));
 
         Registry.register(Registries.ITEM_GROUP, ScpTycoon.id("main"), FabricItemGroup.builder()
