@@ -62,6 +62,25 @@ NAMES = {
 "class_d_cell":"Камера Класса-D","laboratory":"Лаборатория","power_generator":"Генератор питания","ventilation":"Вентиляция",
 "medical_bay":"Медицинский блок","cafeteria":"Столовая","guard_post":"Пост охраны","anomaly_scanner":"Сканер аномалий","scp_containment_frame":"Каркас камеры SCP"
 }
+# SCP-173 texture uses the vanilla zombie UV layout but a cracked concrete palette.
+entity_dir = RES / "assets/scptycoon/textures/entity"
+entity_dir.mkdir(parents=True, exist_ok=True)
+scp = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+pix = scp.load()
+for x in range(64):
+    for y in range(64):
+        if (x < 32 and y < 32) or (16 <= x < 56 and 16 <= y < 64):
+            grain = random.randint(-18, 18)
+            pix[x,y] = (max(35,min(180,126+grain)), max(30,min(170,119+grain)), max(25,min(155,105+grain)), 255)
+# Face details on the front of the head: deep sockets and a narrow red eye.
+draw = ImageDraw.Draw(scp)
+draw.rectangle([8, 11, 10, 12], fill=(25, 18, 16, 255))
+draw.rectangle([13, 11, 14, 12], fill=(115, 24, 20, 255))
+draw.point((14, 11), fill=(255, 65, 35, 255))
+for x,y in [(22,23),(26,28),(19,30),(29,21),(35,35),(39,43),(44,24),(49,52)]:
+    draw.line([x,y,x+2,y+2], fill=(48,42,39,255), width=1)
+scp.save(entity_dir / "scp_173.png")
+
 for name,(base,accent,pattern,kind) in BLOCKS.items():
     TEX.mkdir(parents=True,exist_ok=True)
     tile(base,accent,pattern).save(TEX/f"{name}.png")
@@ -75,6 +94,7 @@ ru={f"block.scptycoon.{n}":v for n,v in NAMES.items()}
 for d,k,v in [(en,"key.scptycoon.console","Open Director Console"),(ru,"key.scptycoon.console","Открыть консоль Директора")]: d[k]=v
 en["key.categories.scptycoon"]="SCP: Foundation Tycoon"; ru["key.categories.scptycoon"]="SCP: Foundation Tycoon"
 write(RES/"assets/scptycoon/lang/en_us.json",en); write(RES/"assets/scptycoon/lang/ru_ru.json",ru)
+write(RES/"assets/scptycoon/models/item/scp_173_spawn_egg.json", {"parent":"minecraft:item/template_spawn_egg"})
 
 def logo(size=512,color=(255,255,255,255)):
     S=size*4; im=Image.new("RGBA",(S,S),(0,0,0,0)); d=ImageDraw.Draw(im); c=S/2
