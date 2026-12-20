@@ -101,6 +101,27 @@ public final class FoundationBuilder {
         put(w, x + width - 3, y + 4, z + depth - 3, ModBlocks.INDUSTRIAL_LIGHT);
     }
 
+    public static void spawnRecruits(ServerPlayerEntity player, FoundationData d, int role, int count) {
+        ServerWorld world = player.getServer().getOverworld();
+        if (!d.facilityBuilt) ensureStarter(world, d);
+        for (int i = 0; i < count; i++) {
+            double px, pz;
+            if (role == 2) {
+                px = d.facilityX + 12.2 + (i % 3) * 0.7;
+                pz = d.facilityZ + 9.2 + (i / 3) * 0.35;
+                spawn(world, ModEntities.CLASS_D, px, d.facilityY + 1, pz);
+            } else if (role == 1) {
+                px = d.facilityX + 11.2 + (i % 3) * 0.9;
+                pz = d.facilityZ + 4.2 + (i / 3) * 0.5;
+                spawn(world, ModEntities.GUARD, px, d.facilityY + 1, pz);
+            } else {
+                px = d.facilityX + 2.2 + (i % 3) * 1.2;
+                pz = d.facilityZ + 3.2 + (i / 3) * 0.6;
+                spawn(world, ModEntities.SCIENTIST, px, d.facilityY + 1, pz);
+            }
+        }
+    }
+
     private static void buildStarter(ServerWorld w, FoundationData d) {
         int x = d.facilityX, y = d.facilityY, z = d.facilityZ;
         shell(w, d, x, y, z, 17, 13);
@@ -203,8 +224,7 @@ public final class FoundationBuilder {
                 long cost = 90_000L * d.powerLevel;
                 if (!d.spend(cost)) return;
                 d.powerLevel++;
-                put(world, x + 14 + d.powerLevel, y + 1, z + 3, ModBlocks.POWER_GENERATOR);
-                put(world, x + 14 + d.powerLevel, y + 1, z + 8, ModBlocks.POWER_GENERATOR);
+                put(world, x + 14, y + 1, z + 3 + d.powerLevel, ModBlocks.POWER_GENERATOR);
                 d.log("Установлен дополнительный генератор. Уровень энергосистемы: " + d.powerLevel + "/3.");
             }
             case 24 -> {
