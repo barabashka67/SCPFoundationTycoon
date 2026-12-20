@@ -205,6 +205,10 @@ public final class FoundationBuilder {
         put(w, x + 2, y + 1, z + 3, ModBlocks.GUARD_POST);
         // Mark the entrance and the first containment perimeter.
         for (int dx = 6; dx <= 10; dx++) if (dx != 8) put(w, x + dx, y, z + 12, ModBlocks.HAZARD_STRIPES);
+        for (int dz = 13; dz <= 16; dz++) for (int dx = 6; dx <= 10; dx++)
+            put(w, x + dx, y, z + dz, (dx == 6 || dx == 10) ? ModBlocks.HAZARD_STRIPES : floor(d));
+        put(w, x + 6, y + 3, z + 12, ModBlocks.INDUSTRIAL_LIGHT);
+        put(w, x + 10, y + 3, z + 12, ModBlocks.INDUSTRIAL_LIGHT);
         for (int dx = 10; dx <= 15; dx++) put(w, x + dx, y, z + 7, ModBlocks.HAZARD_STRIPES);
     }
 
