@@ -9,4 +9,8 @@
     <AssemblyName>SCP Foundation Launcher</AssemblyName>
     <RootNamespace>SCPFoundationLauncher</RootNamespace>
   </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\scp-foundation-tycoon.jar"
+                      LogicalName="SCPFoundationLauncher.Assets.scp-foundation-tycoon.jar" />
+  </ItemGroup>
 </Project>
