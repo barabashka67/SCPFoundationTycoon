@@ -43,8 +43,7 @@ public final class SCPFoundationMod implements ModInitializer {
         ServerWorld world = player.getServerWorld();
         BlockPos origin = world.getSpawnPos().up();
         buildBase(world, origin);
-        player.teleport(world, origin.getX() + 5.5, origin.getY() + 1, origin.getZ() + 5.5,
-            java.util.Set.of(), 180f, 0f, false);
+        player.teleport(world, origin.getX() + 5.5, origin.getY() + 1, origin.getZ() + 5.5, 180f, 0f);
         player.changeGameMode(GameMode.SURVIVAL);
         source.sendFeedback(() -> Text.literal("§c[ФОНД] §fОбъект создан. Добро пожаловать, Директор."), false);
         source.sendFeedback(() -> Text.literal("§7Построена стартовая зона: КПП, административный блок и камера содержания."), false);
