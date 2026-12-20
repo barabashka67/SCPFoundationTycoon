@@ -63,7 +63,7 @@ public class Scp173Entity extends ZombieEntity {
                     if (hasNearbyBlock(cameraPos, ModBlocks.CCTV_MONITOR, 12)
                             && hasNearbyBlock(cameraPos, ModBlocks.POWER_GENERATOR, 16)) {
                         var view = this.getWorld().raycast(new RaycastContext(
-                                cameraPos.toCenterPos(), this.getPos().add(0.0D, 0.8D, 0.0D),
+                                cameraPos.toCenterPos().add(0.0D, 0.51D, 0.0D), this.getPos().add(0.0D, 0.8D, 0.0D),
                                 RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, this));
                         if (view.getType() == HitResult.Type.MISS) return true;
                     }
