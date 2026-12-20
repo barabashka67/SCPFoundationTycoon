@@ -29,17 +29,8 @@ public final class FoundationBuilder {
             data.facilityBuilt = true;
             data.log("Построена стартовая база Фонда у точки спавна. Откройте вкладку «Объект» для расширения.");
         }
-        if (!data.starterNpcsSpawned) {
-            for (int i = 0; i < 4; i++) {
-                spawn(world, ModEntities.SCIENTIST, data.facilityX + 3.5 + (i % 2), data.facilityY + 1, data.facilityZ + 4.5 + (i / 2));
-                spawn(world, ModEntities.GUARD, data.facilityX + 11.5 + (i % 2), data.facilityY + 1, data.facilityZ + 4.5 + (i / 2));
-            }
-            for (int i = 0; i < 12; i++) {
-                spawn(world, ModEntities.CLASS_D, data.facilityX + 12.2 + (i % 3) * 0.7, data.facilityY + 1, data.facilityZ + 9.2 + (i / 3) * 0.35);
-            }
-            data.starterNpcsSpawned = true;
-            data.log("На объект назначены первые учёные, охрана и заключённые класса-D.");
-        }
+        // No automatic personnel: the Director hires or receives every unit through the console.
+        data.starterNpcsSpawned = true;
     }
 
     private static BlockPos findBuildSite(ServerWorld world) {
@@ -193,12 +184,9 @@ public final class FoundationBuilder {
         }
 
         put(w, x + 3, y + 1, z + 3, ModBlocks.DIRECTOR_CONSOLE);
-        put(w, x + 5, y + 1, z + 3, ModBlocks.CCTV_MONITOR);
         put(w, x + 12, y + 1, z + 3, ModBlocks.RESEARCH_TERMINAL);
         put(w, x + 14, y + 1, z + 3, ModBlocks.POWER_GENERATOR);
         put(w, x + 11, y + 1, z + 9, ModBlocks.CONTAINMENT_CELL);
-        put(w, x + 10, y + 3, z + 8, ModBlocks.CCTV_CAMERA);
-        put(w, x + 12, y + 1, z + 8, ModBlocks.CCTV_MONITOR);
         put(w, x + 14, y + 1, z + 8, ModBlocks.POWER_GENERATOR);
         put(w, x + 3, y + 1, z + 9, ModBlocks.CAFETERIA);
         put(w, x + 5, y + 1, z + 9, ModBlocks.MEDICAL_BAY);
@@ -232,12 +220,42 @@ public final class FoundationBuilder {
         put(w, x + width / 2, d.facilityY + 2, z, Blocks.AIR);
     }
 
+
+    private static void buildHelipad(ServerWorld w, FoundationData d) {
+        int x=d.facilityX+4, z=d.facilityZ+19, y=d.facilityY;
+        for(int dx=0;dx<9;dx++) for(int dz=0;dz<9;dz++)
+            put(w,x+dx,y,z+dz,(dx==0||dz==0||dx==8||dz==8)?Blocks.YELLOW_CONCRETE:Blocks.LIGHT_GRAY_CONCRETE);
+        for(int dx=2;dx<=6;dx++) put(w,x+dx,y+2,z+4,Blocks.IRON_BLOCK);
+        put(w,x+3,y+3,z+4,Blocks.GLASS); put(w,x+4,y+3,z+4,Blocks.GLASS);
+        for(int dz=1;dz<=3;dz++) put(w,x+6,y+2,z+dz,Blocks.IRON_BLOCK);
+        for(int dx=1;dx<=7;dx++) put(w,x+dx,y+4,z+4,Blocks.IRON_BARS);
+        for(int dx=2;dx<=6;dx++){put(w,x+dx,y+1,z+3,Blocks.IRON_BARS);put(w,x+dx,y+1,z+5,Blocks.IRON_BARS);}
+    }
+
+    private static void deliverStarterClassD(ServerPlayerEntity player, FoundationData d) {
+        ServerWorld w=player.getServer().getOverworld();
+        buildHelipad(w,d);
+        for(int i=0;i<6;i++) spawn(w,ModEntities.CLASS_D,d.facilityX+6.5+(i%3),d.facilityY+1,d.facilityZ+22.5+(i/3));
+        d.dclass+=6; d.starterDDelivered=true;
+        d.log("Вертолёт доставил первую партию: 6 заключённых класса-D.");
+        player.sendMessage(net.minecraft.text.Text.literal("Прибыл вертолёт с шестью заключёнными класса-D."),false);
+    }
+
     public static void perform(ServerPlayerEntity player, FoundationData d, int action) {
         ServerWorld world = player.getServer().getOverworld();
         if (!d.facilityBuilt) {
             ensureStarter(world, d);
         }
         int x = d.facilityX, y = d.facilityY, z = d.facilityZ;
+        if (action >= 30 && action <= 33) {
+            switch(action) {
+                case 30 -> { if(d.starterDDelivered){d.log("Первая партия класса-D уже доставлена.");return;} deliverStarterClassD(player,d); }
+                case 31 -> { if(d.starterSectorBuilt){d.log("Первый сектор уже построен.");return;} buildModule(world,d,x+17,z+2,9,9); put(world,x+21,y+1,z+4,ModBlocks.LABORATORY); put(world,x+23,y+1,z+4,ModBlocks.ANOMALY_SCANNER); d.eastWing=1; d.starterSectorBuilt=true; d.log("Бесплатно открыт первый исследовательский сектор."); }
+                case 32 -> { if(d.starterWorkersHired){d.log("Стартовые сотрудники уже наняты.");return;} for(int i=0;i<3;i++) spawn(world,ModEntities.SCIENTIST,x+2.5+i,y+1,z+3.5); d.staff+=3; d.starterWorkersHired=true; d.log("Бесплатно наняты первые три сотрудника Фонда."); }
+                case 33 -> { if(d.starterCameraInstalled){d.log("Первая камера CCTV уже установлена.");return;} put(world,x+10,y+3,z+8,ModBlocks.CCTV_CAMERA); put(world,x+12,y+1,z+8,ModBlocks.CCTV_MONITOR); d.starterCameraInstalled=true; d.log("Первая камера CCTV установлена бесплатно."); }
+            }
+            return;
+        }
         switch (action) {
             case 20 -> {
                 if (d.eastWing >= 1) { d.log("Восточное крыло уже построено."); return; }
