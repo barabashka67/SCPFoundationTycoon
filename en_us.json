@@ -1,0 +1,11 @@
+{
+  "block.scptycoon.steel_plate": "Steel Plate",
+  "block.scptycoon.reinforced_concrete": "Reinforced Concrete",
+  "block.scptycoon.hazard_stripes": "Hazard Stripes",
+  "block.scptycoon.industrial_light": "Industrial Light",
+  "block.scptycoon.director_console": "Director Console",
+  "block.scptycoon.research_terminal": "Research Terminal",
+  "block.scptycoon.containment_cell": "Containment Cell",
+  "key.scptycoon.console": "Open Director Console",
+  "key.categories.scptycoon": "SCP: Foundation Tycoon"
+}
