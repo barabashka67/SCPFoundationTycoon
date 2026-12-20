@@ -52,12 +52,12 @@ public final class WorldOps {
                 if (score < bestScore) {
                     bestScore = score;
                     java.util.Arrays.sort(hs, 0, k);
-                    best = new BlockPos(cx, hs[k / 2] - 1, cz);
+                    best = new BlockPos(cx, hs[k / 2] - 12, cz);
                 }
                 if (score <= 3) break outer;
             }
         }
-        if (best == null) best = new BlockPos(spawn.getX() + 70, w.getTopY(Heightmap.Type.WORLD_SURFACE, spawn.getX() + 70, spawn.getZ()), spawn.getZ());
+        if (best == null) best = new BlockPos(spawn.getX() + 70, w.getTopY(Heightmap.Type.WORLD_SURFACE, spawn.getX() + 70, spawn.getZ()) - 12, spawn.getZ());
         buildBaseAt(w, p, d, best);
     }
 
@@ -65,7 +65,7 @@ public final class WorldOps {
         d.baseX = o.getX(); d.baseY = o.getY(); d.baseZ = o.getZ(); d.baseBuilt = true;
         Structures.level(w, o);
         rebuildAll(w, d);
-        for (ServerPlayerEntity pl : w.getPlayers()) pl.sendMessage(Text.literal("§6Стартовая база Фонда построена: X " + o.getX() + "  Z " + o.getZ() + ". Идите к воротам (юг базы)."), false);
+        for (ServerPlayerEntity pl : w.getPlayers()) pl.sendMessage(Text.literal("§6Подземный комплекс Фонда построен. Наземный КПП и периметр активны: X " + o.getX() + "  Z " + o.getZ() + ". Идите к воротам (юг базы)."), false);
         d.log("Построена стартовая база Фонда.");
     }
 
