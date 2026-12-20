@@ -21,6 +21,7 @@ public final class FoundationData extends PersistentState {
     private int alertLevel = 0;
     private boolean lockdown = false;
     private boolean starterBuilt = false;
+    private int buildingIndex = 0;
 
     public static FoundationData get(net.minecraft.server.world.ServerWorld world) {
         return world.getPersistentStateManager().getOrCreate(TYPE, "scp_foundation_data");
@@ -40,6 +41,7 @@ public final class FoundationData extends PersistentState {
         d.alertLevel = nbt.getInt("alertLevel");
         d.lockdown = nbt.getBoolean("lockdown");
         d.starterBuilt = nbt.getBoolean("starterBuilt");
+        d.buildingIndex = nbt.getInt("buildingIndex");
         return d;
     }
 
@@ -57,6 +59,7 @@ public final class FoundationData extends PersistentState {
         nbt.putInt("alertLevel", alertLevel);
         nbt.putBoolean("lockdown", lockdown);
         nbt.putBoolean("starterBuilt", starterBuilt);
+        nbt.putInt("buildingIndex", buildingIndex);
         return nbt;
     }
 
@@ -72,6 +75,7 @@ public final class FoundationData extends PersistentState {
     public int alertLevel() { return alertLevel; }
     public boolean lockdown() { return lockdown; }
     public boolean starterBuilt() { return starterBuilt; }
+    public int allocateBuildingIndex() { int index = buildingIndex++; markDirty(); return index; }
 
     public boolean spend(int amount) {
         if (amount < 0 || credits < amount) return false;
