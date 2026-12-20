@@ -61,8 +61,6 @@ public final class ModBlocks {
         POWER_GENERATOR = reg("power_generator", new Block(metal().luminance(s -> 5)));
         CCTV_CAMERA = reg("cctv_camera", new Block(metal().luminance(s -> 3)));
         CCTV_MONITOR = reg("cctv_monitor", new Block(metal().luminance(s -> 5)));
-        CCTV_CAMERA = reg("cctv_camera", new Block(metal().luminance(s -> 3)));
-        CCTV_MONITOR = reg("cctv_monitor", new Block(metal().luminance(s -> 5)));
         VENTILATION = reg("ventilation", new Block(metal()));
         MEDICAL_BAY = reg("medical_bay", new TerminalBlock(metal(), 1));
         CAFETERIA = reg("cafeteria", new Block(metal()));
