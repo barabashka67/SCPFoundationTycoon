@@ -164,6 +164,25 @@ public final class Structures {
         return o.add(s.ox + 3 + 6 * c, 4, s.oz + (south ? 13 : 1));
     }
 
+    /** Физически блокирует входы в построенные сектора во время протокола изоляции. */
+    public static void lockdown(ServerWorld w, BlockPos o, boolean active) {
+        BlockState gate = active ? Blocks.IRON_BLOCK.getDefaultState() : AIR;
+        for (int i = 0; i < SECS.length; i++) {
+            Sec sec = SECS[i];
+            int x1 = sec.ox, z1 = sec.oz, x2 = sec.ox + sec.w - 1, z2 = sec.oz + sec.d - 1;
+            int cx = (x1 + x2) / 2, cz = (z1 + z2) / 2;
+            switch (sec.door) {
+                case 'S' -> fill(w, o, cx - 1, 1, z2, cx + 1, 3, z2, gate);
+                case 'N' -> fill(w, o, cx - 1, 1, z1, cx + 1, 3, z1, gate);
+                case 'E' -> fill(w, o, x2, 1, cz - 1, x2, 3, cz + 1, gate);
+                default -> fill(w, o, x1, 1, cz - 1, x1, 3, cz + 1, gate);
+            }
+        }
+        // Красный аварийный маяк над главным узлом.
+        BlockState alarm = active ? Blocks.REDSTONE_LAMP.getDefaultState() : AIR;
+        fill(w, o, -1, 5, -35, 1, 5, -35, alarm);
+    }
+
     // ---------- вся база ----------
     public static void base(ServerWorld w, BlockPos o, int style, int wallLevel) {
         Pal p = pal(style);
