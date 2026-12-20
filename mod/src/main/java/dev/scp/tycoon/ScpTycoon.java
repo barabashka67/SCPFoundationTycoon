@@ -40,6 +40,9 @@ public class ScpTycoon implements ModInitializer {
                 if (Math.abs(dx) + Math.abs(dz) < 10) continue;
                 int dy = target.getY() > world.getSeaLevel() ? -world.getRandom().nextBetween(8, 28) : world.getRandom().nextBetween(-6, 6);
                 net.minecraft.util.math.BlockPos candidate = target.getBlockPos().add(dx, dy, dz);
+                net.minecraft.util.math.BlockPos facilitySpawn = world.getSpawnPos();
+                // Random encounters must never materialize inside or beside the player's starting site.
+                if (candidate.getSquaredDistance(facilitySpawn) < 64.0D * 64.0D) continue;
                 if (candidate.getY() <= world.getBottomY() + 2 || candidate.getY() >= world.getTopY() - 2) continue;
                 if (world.getLightLevel(candidate) <= 7 && world.getBlockState(candidate).isAir()
                         && world.getBlockState(candidate.up()).isAir()
