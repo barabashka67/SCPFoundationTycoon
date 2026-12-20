@@ -47,7 +47,7 @@ BLOCKS = {
 "security_door":((55,60,68,255),(190,35,28,255),"stripe","all"),
 "class_d_cell":((75,67,62,255),(220,125,65,255),"panel","column"),
 "laboratory":((58,68,76,255),(80,175,220,255),"panel","column"),
-"power_generator":((54,59,64,255),(235,180,35,255),"panel","all"),
+"power_generator":((54,59,64,255),(235,180,35,255),"panel","all"),\n"cctv_camera":((38,43,50,255),(90,210,220,255),"panel","all"),\n"cctv_monitor":((25,32,40,255),(60,220,170,255),"panel","all"),
 "ventilation":((90,96,102,255),(150,155,165,255),"grid","all"),
 "medical_bay":((225,225,218,255),(190,35,35,255),"cross","column"),
 "cafeteria":((105,90,70,255),(210,175,105,255),"panel","all"),
@@ -59,7 +59,7 @@ NAMES = {
 "steel_plate":"Стальная плита","reinforced_concrete":"Армированный бетон","hazard_stripes":"Предупреждающие полосы","industrial_light":"Промышленный светильник",
 "director_console":"Консоль Директора","research_terminal":"Исследовательский терминал","containment_cell":"Камера содержания",
 "concrete_floor":"Бетонный пол","concrete_wall":"Бетонная стена","reinforced_glass":"Бронированное стекло","security_door":"Защитная дверь",
-"class_d_cell":"Камера Класса-D","laboratory":"Лаборатория","power_generator":"Генератор питания","ventilation":"Вентиляция",
+"class_d_cell":"Камера Класса-D","laboratory":"Лаборатория","power_generator":"Генератор питания","cctv_camera":"Камера видеонаблюдения","cctv_monitor":"Монитор видеонаблюдения","ventilation":"Вентиляция",
 "medical_bay":"Медицинский блок","cafeteria":"Столовая","guard_post":"Пост охраны","anomaly_scanner":"Сканер аномалий","scp_containment_frame":"Каркас камеры SCP"
 }
 # SCP-173 texture uses the vanilla zombie UV layout but a cracked concrete palette.
