@@ -1,6 +1,8 @@
 package dev.scp.tycoon.client;
 
 import dev.scp.tycoon.FoundationData;
+import dev.scp.tycoon.entity.ModEntities;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import dev.scp.tycoon.Net;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -35,6 +37,7 @@ public class ScpTycoonClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        EntityRendererRegistry.register(ModEntities.SCP_173, Scp173Renderer::new);
         openKey = KeyBindingHelper.registerKeyBinding(
                 new KeyBinding("key.scptycoon.console", GLFW.GLFW_KEY_K, "key.categories.scptycoon"));
 
