@@ -8,6 +8,8 @@ import net.minecraft.block.Block;
 import net.minecraft.block.MapColor;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.Item;
+import net.minecraft.item.SpawnEggItem;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.sound.BlockSoundGroup;
@@ -19,6 +21,7 @@ import java.util.List;
 public final class ModBlocks {
     private static final List<Block> ALL = new ArrayList<>();
 
+    public static Item SCP173_SPAWN_EGG;
     public static Block DIRECTOR_CONSOLE, RESEARCH_TERMINAL, CONTAINMENT_CELL, STEEL_PLATE,
             REINFORCED_CONCRETE, HAZARD_STRIPES, INDUSTRIAL_LIGHT;
     public static Block CONCRETE_FLOOR, CONCRETE_WALL, REINFORCED_GLASS, SECURITY_DOOR,
@@ -62,10 +65,11 @@ public final class ModBlocks {
         ANOMALY_SCANNER = reg("anomaly_scanner", new TerminalBlock(metal(), 6));
         SCP_CONTAINMENT_FRAME = reg("scp_containment_frame", new Block(metal()));
 
+        SCP173_SPAWN_EGG = Registry.register(Registries.ITEM, ScpTycoon.id("scp_173_spawn_egg"), new SpawnEggItem(dev.scp.tycoon.entity.ModEntities.SCP_173, 0x8B8178, 0x3B302B, new FabricItemSettings()));
         Registry.register(Registries.ITEM_GROUP, ScpTycoon.id("main"), FabricItemGroup.builder()
                 .icon(() -> new ItemStack(DIRECTOR_CONSOLE))
                 .displayName(Text.literal("SCP: Foundation Tycoon"))
-                .entries((ctx, entries) -> ALL.forEach(b -> entries.add(b.asItem())))
+                .entries((ctx, entries) -> { ALL.forEach(b -> entries.add(b.asItem())); entries.add(SCP173_SPAWN_EGG); })
                 .build());
     }
 }
