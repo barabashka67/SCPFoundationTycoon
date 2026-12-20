@@ -89,9 +89,10 @@ public class ScpTycoon implements ModInitializer {
                 st.markDirty();
                 p.sendMessage(Text.literal("Добро пожаловать, Директор. Нажмите K или ПКМ по Консоли Директора.").formatted(Formatting.RED), false);
             }
+            boolean newFacility = !d.facilityBuilt;
             FoundationBuilder.ensureStarter(server.getOverworld(), d);
             st.markDirty();
-            p.sendMessage(Text.literal("Стартовый объект Фонда создан в обычном мире у точки спавна. Консоль Директора → вкладка «Объект» для улучшений.").formatted(Formatting.GOLD), false);
+            if (newFacility) p.sendMessage(Text.literal("Стартовый объект Фонда создан у точки спавна. Консоль Директора → вкладка «Объект» для улучшений.").formatted(Formatting.GOLD), false);
             Net.sendState(p, d, -1);
         });
     }
