@@ -19,7 +19,8 @@ public final class Net {
             server.execute(() -> {
                 FoundationState st = FoundationState.get(server);
                 FoundationData d = st.of(player.getUuid());
-                d.act(a);
+                if (a >= 20 && a <= 24) FoundationBuilder.perform(player, d, a);
+                else d.act(a);
                 st.markDirty();
                 sendState(player, d, -1);
             });
