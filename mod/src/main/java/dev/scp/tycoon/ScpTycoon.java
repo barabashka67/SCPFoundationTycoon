@@ -37,6 +37,7 @@ public class ScpTycoon implements ModInitializer {
         registerTestCommands();
 
         // SCP больше не появляются случайно. Обнаружение и операции по их захвату запускаются из консоли директора.
+        ServerTickEvents.END_SERVER_TICK.register(RecoveryManager::tick);
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (server.getTicks() % FoundationData.CYCLE_TICKS != 0) return;
             FoundationState st = FoundationState.get(server);
