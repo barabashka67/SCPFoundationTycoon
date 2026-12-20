@@ -17,10 +17,10 @@ public final class FoundationBuilder {
 
     public static void ensureStarter(ServerWorld world, FoundationData data) {
         if (!data.facilityBuilt) {
-            BlockPos spawn = world.getSpawnPos();
+            BlockPos spawn = findBuildSite(world);
             int x = spawn.getX() - 8;
             int z = spawn.getZ() - 6;
-            int y = world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, spawn.getX(), spawn.getZ());
+            int y = spawn.getY();
             data.facilityX = x;
             data.facilityY = y;
             data.facilityZ = z;
@@ -39,6 +39,34 @@ public final class FoundationBuilder {
             data.starterNpcsSpawned = true;
             data.log("На объект назначены первые учёные, охрана и заключённые класса-D.");
         }
+    }
+
+    private static BlockPos findBuildSite(ServerWorld world) {
+        BlockPos spawn = world.getSpawnPos();
+        for (int radius = 0; radius <= 64; radius += 8) {
+            for (int dx = -radius; dx <= radius; dx += 8) {
+                for (int dz = -radius; dz <= radius; dz += 8) {
+                    if (radius > 0 && Math.max(Math.abs(dx), Math.abs(dz)) != radius) continue;
+                    int x = spawn.getX() + dx;
+                    int z = spawn.getZ() + dz;
+                    int y = world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, x, z);
+                    int[][] samples = {{x - 8, z - 6}, {x + 8, z - 6}, {x - 8, z + 6}, {x + 8, z + 6}, {x, z}};
+                    boolean suitable = true;
+                    for (int[] sample : samples) {
+                        int surfaceY = world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, sample[0], sample[1]);
+                        BlockPos surface = new BlockPos(sample[0], surfaceY - 1, sample[1]);
+                        if (Math.abs(surfaceY - y) > 2 || !world.getBlockState(surface).isSolidBlock(world, surface)
+                                || !world.getBlockState(surface).getFluidState().isEmpty()) {
+                            suitable = false;
+                            break;
+                        }
+                    }
+                    if (suitable) return new BlockPos(x, y, z);
+                }
+            }
+        }
+        int x = spawn.getX(), z = spawn.getZ();
+        return new BlockPos(x, world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, x, z), z);
     }
 
     private static void spawn(ServerWorld world, net.minecraft.entity.EntityType<?> type, double x, double y, double z) {
