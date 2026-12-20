@@ -24,3 +24,15 @@ Facility coordinates, style, wings, chambers and generator level are stored in t
 
 ## Current limitations
 This is a first playable construction pass, not a completed building editor. Room dimensions and locations are currently fixed templates; free-form drag/drop building, proper access-control doors, cable-based power distribution, live CCTV monitor feeds, staff duty rosters, medical treatment and room validation still need implementation. The camera prototype checks for a nearby camera, monitor and generator plus a clear ray to SCP-173; it is not yet a full camera network simulation.
+
+
+## Expanded anomaly roster (development build)
+The current extended registry adds 15 additional physical entity IDs:
+- SCP-106, SCP-682, SCP-939, SCP-999
+- SCP-008, SCP-035, SCP-131, SCP-076
+- SCP-087-1, SCP-1048, SCP-1048-A, SCP-457
+- SCP-3199, SCP-966, SCP-1507
+
+These entries are registered as real world entities, receive their own generated texture palettes and renderer registrations, and are included in field recovery operations. Their current visual implementation shares the humanoid Minecraft model with distinct textures; this is an interim implementation, not a claim that every anomaly already has a bespoke sculpted 3D model. Behavior profiles include passive healing for SCP-999/SCP-131, regeneration for SCP-682, faster pursuit for SCP-939, proximity effects for SCP-008/SCP-035/SCP-1048-A and fire proximity for SCP-457.
+
+Admin testing: `/scp test scp <id>` supports 173, 049, 096, 106, 682, 939, 999, 008, 035, 131, 076, 087-1, 1048, 1048-A, 457, 3199, 966 and 1507.
