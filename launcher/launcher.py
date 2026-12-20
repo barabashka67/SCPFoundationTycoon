@@ -107,12 +107,7 @@ class LaunchWorker(QThread):
             self.status.emit("Запуск…")
             c = self.cfg
             w, h = c["res"].split("x")
-            options = {"username": c["nick"], "uuid": offline_uuid(c["nick"]), "token": "0",
-                      "gameDirectory": str(GAME), "launcherName": "SCP Foundation Launcher",
-                      "launcherVersion": APP_VERSION, "customResolution": True,
-                      "resolutionWidth": w, "resolutionHeight": h, "disableMultiplayer": True,
-                      "jvmArguments": [f"-Xmx{c['ram']}G", f"-Xms{max(1, c['ram'] // 2)}G"]}
-            cmd = mll.command.get_minecraft_command(vid, str(GAME), options)
+            raise RuntimeError("Для запуска Minecraft требуется официальный вход Microsoft и подтверждённая лицензия. Авторизация ещё не подключена в этой версии лаунчера; мод и Fabric подготовлены, но запуск заблокирован.")
             flags = 0x08000000 if sys.platform == "win32" else 0  # CREATE_NO_WINDOW
             proc = subprocess.Popen(cmd, cwd=str(GAME), creationflags=flags)
             self.game_started.emit()
