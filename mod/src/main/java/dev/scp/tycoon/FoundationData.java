@@ -19,6 +19,9 @@ public class FoundationData {
     public int safe = 1, euclid = 0, keter = 0, day = 1, o5Cooldown = 0;
     public int experiments = 0, breaches = 0, dclassDead = 0;
     public boolean welcomed = false;
+    public boolean facilityBuilt = false, starterNpcsSpawned = false;
+    public int facilityX = 0, facilityY = 0, facilityZ = 0;
+    public int facilityStyle = 0, eastWing = 0, staffWing = 0, extraChambers = 0, powerLevel = 1;
     public final List<String> log = new ArrayList<>();
     public final List<String> scpArchive = new ArrayList<>();
     public int customScpCount = 0;
@@ -47,6 +50,7 @@ public class FoundationData {
     public int anomalies() { return safe + euclid + keter; }
     public long securityCost() { return 40_000L + security * 1_000L; }
     public int levelCost() { return 40 * level * level; }
+    public boolean spend(long cost) { return pay(cost); }
 
     public long income() {
         long base = safe * 6_000L + euclid * 18_000L + keter * 50_000L;
@@ -248,6 +252,10 @@ public class FoundationData {
         for (String s : scpArchive) archive.add(NbtString.of(s));
         n.put("scpArchive", archive);
         n.putInt("customScpCount", customScpCount);
+        n.putBoolean("facilityBuilt", facilityBuilt); n.putBoolean("starterNpcsSpawned", starterNpcsSpawned);
+        n.putInt("facilityX", facilityX); n.putInt("facilityY", facilityY); n.putInt("facilityZ", facilityZ);
+        n.putInt("facilityStyle", facilityStyle); n.putInt("eastWing", eastWing); n.putInt("staffWing", staffWing);
+        n.putInt("extraChambers", extraChambers); n.putInt("powerLevel", powerLevel);
         return n;
     }
 
@@ -264,6 +272,10 @@ public class FoundationData {
         NbtList archive = n.getList("scpArchive", NbtElement.STRING_TYPE);
         for (int i = 0; i < archive.size(); i++) d.scpArchive.add(archive.getString(i));
         d.customScpCount = n.getInt("customScpCount");
+        d.facilityBuilt = n.getBoolean("facilityBuilt"); d.starterNpcsSpawned = n.getBoolean("starterNpcsSpawned");
+        d.facilityX = n.getInt("facilityX"); d.facilityY = n.getInt("facilityY"); d.facilityZ = n.getInt("facilityZ");
+        d.facilityStyle = n.getInt("facilityStyle"); d.eastWing = n.getInt("eastWing"); d.staffWing = n.getInt("staffWing");
+        d.extraChambers = n.getInt("extraChambers"); d.powerLevel = Math.max(1, n.getInt("powerLevel"));
         return d;
     }
 }
