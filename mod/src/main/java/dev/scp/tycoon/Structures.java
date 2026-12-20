@@ -210,8 +210,15 @@ public final class Structures {
             set(w, o, i, surface + 6, 44, ModBlocks.INDUSTRIAL_LIGHT.getDefaultState());
         }
         // Наземная будка КПП и две наблюдательные позиции.
-        building(w, o, -7, surface, 7, surface + 8, 4, 'S', p);
-        set(w, o, 0, surface + 1, surface + 4, ModBlocks.SECURITY_CAMERA.getDefaultState());
+        fill(w, o, -7, surface, 12, 7, surface, 20, p.floor);
+        fill(w, o, -7, surface + 1, 12, 7, surface + 4, 20, AIR);
+        fill(w, o, -7, surface + 1, 12, 7, surface + 4, 12, p.wall);
+        fill(w, o, -7, surface + 1, 20, 7, surface + 4, 20, p.wall);
+        fill(w, o, -7, surface + 1, 12, -7, surface + 4, 20, p.wall);
+        fill(w, o, 7, surface + 1, 12, 7, surface + 4, 20, p.wall);
+        fill(w, o, -7, surface + 5, 12, 7, surface + 5, 20, p.roof);
+        fill(w, o, -2, surface + 1, 20, 2, surface + 3, 20, AIR);
+        set(w, o, 0, surface + 1, 16, ModBlocks.SECURITY_CAMERA.getDefaultState());
         for (int tx : new int[]{-36, 36}) {
             fill(w, o, tx - 2, surface, -36, tx + 2, surface + 5, -32, p.wall);
             fill(w, o, tx - 1, surface + 6, -35, tx + 1, surface + 6, -33, p.trim);
