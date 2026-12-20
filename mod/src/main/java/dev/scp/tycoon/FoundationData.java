@@ -176,7 +176,31 @@ public class FoundationData {
         log("Совет О5 выделил финансирование: " + fmt(grant));
     }
 
-    private void fieldExpedition() {\n        if (!pay(25_000)) return;\n        List<String> available = new ArrayList<>();\n        for (String entry : DISCOVERY_POOL) if (!scpArchive.contains(entry)) available.add(entry);\n        if (available.isEmpty()) { money += 25_000; log("Все объекты каталога уже обнаружены."); return; }\n        String found = available.get(ThreadLocalRandom.current().nextInt(available.size()));\n        scpArchive.add(found);\n        if (found.contains("[Safe]") || found.contains("[Thaumiel]")) safe++; else if (found.contains("[Keter]")) keter++; else euclid++;\n        research += 8;\n        log("ПОЛЕВАЯ ГРУППА ОБНАРУЖИЛА: " + found + ". Объект внесён в архив; подготовьте камеру содержания.");\n    }\n\n    private void createCustomScp() {\n        if (research < 30) { log("Для создания собственного SCP нужно 30 ОИ."); return; }\n        if (!pay(50_000)) return;\n        research -= 30; customScpCount++;\n        String name = CUSTOM_NAMES[ThreadLocalRandom.current().nextInt(CUSTOM_NAMES.length)];\n        String cls = new String[]{"Safe","Euclid","Keter"}[ThreadLocalRandom.current().nextInt(3)];\n        String entry = String.format(Locale.ROOT, "SCP-C%03d — %s [Кастомный / %s]", customScpCount, name, cls);\n        scpArchive.add(entry);\n        if (cls.equals("Safe")) safe++; else if (cls.equals("Euclid")) euclid++; else keter++;\n        log("СОЗДАН СОБСТВЕННЫЙ ОБЪЕКТ: " + entry + ". Изучите свойства и постройте камеру.");\n    }\n\n    // ---------- цикл (каждый «день») ----------
+    private void fieldExpedition() {
+        if (!pay(25_000)) return;
+        List<String> available = new ArrayList<>();
+        for (String entry : DISCOVERY_POOL) if (!scpArchive.contains(entry)) available.add(entry);
+        if (available.isEmpty()) { money += 25_000; log("Все объекты каталога уже обнаружены."); return; }
+        String found = available.get(ThreadLocalRandom.current().nextInt(available.size()));
+        scpArchive.add(found);
+        if (found.contains("[Safe]") || found.contains("[Thaumiel]")) safe++; else if (found.contains("[Keter]")) keter++; else euclid++;
+        research += 8;
+        log("ПОЛЕВАЯ ГРУППА ОБНАРУЖИЛА: " + found + ". Объект внесён в архив; подготовьте камеру содержания.");
+    }
+
+    private void createCustomScp() {
+        if (research < 30) { log("Для создания собственного SCP нужно 30 ОИ."); return; }
+        if (!pay(50_000)) return;
+        research -= 30; customScpCount++;
+        String name = CUSTOM_NAMES[ThreadLocalRandom.current().nextInt(CUSTOM_NAMES.length)];
+        String cls = new String[]{"Safe","Euclid","Keter"}[ThreadLocalRandom.current().nextInt(3)];
+        String entry = String.format(Locale.ROOT, "SCP-C%03d — %s [Кастомный / %s]", customScpCount, name, cls);
+        scpArchive.add(entry);
+        if (cls.equals("Safe")) safe++; else if (cls.equals("Euclid")) euclid++; else keter++;
+        log("СОЗДАН СОБСТВЕННЫЙ ОБЪЕКТ: " + entry + ". Изучите свойства и постройте камеру.");
+    }
+
+    // ---------- цикл (каждый «день») ----------
     public void runCycle() {
         ThreadLocalRandom r = ThreadLocalRandom.current();
         day++;
@@ -219,7 +243,11 @@ public class FoundationData {
         n.putInt("breaches", breaches); n.putInt("dclassDead", dclassDead); n.putBoolean("welcomed", welcomed);
         NbtList l = new NbtList();
         for (String s : log) l.add(NbtString.of(s));
-        n.put("log", l);\n        NbtList archive = new NbtList();\n        for (String s : scpArchive) archive.add(NbtString.of(s));\n        n.put("scpArchive", archive);\n        n.putInt("customScpCount", customScpCount);
+        n.put("log", l);
+        NbtList archive = new NbtList();
+        for (String s : scpArchive) archive.add(NbtString.of(s));
+        n.put("scpArchive", archive);
+        n.putInt("customScpCount", customScpCount);
         return n;
     }
 
@@ -232,7 +260,10 @@ public class FoundationData {
         d.day = Math.max(1, n.getInt("day")); d.o5Cooldown = n.getInt("o5Cooldown"); d.experiments = n.getInt("experiments");
         d.breaches = n.getInt("breaches"); d.dclassDead = n.getInt("dclassDead"); d.welcomed = n.getBoolean("welcomed");
         NbtList l = n.getList("log", NbtElement.STRING_TYPE);
-        for (int i = 0; i < l.size(); i++) d.log.add(l.getString(i));\n        NbtList archive = n.getList("scpArchive", NbtElement.STRING_TYPE);\n        for (int i = 0; i < archive.size(); i++) d.scpArchive.add(archive.getString(i));\n        d.customScpCount = n.getInt("customScpCount");
+        for (int i = 0; i < l.size(); i++) d.log.add(l.getString(i));
+        NbtList archive = n.getList("scpArchive", NbtElement.STRING_TYPE);
+        for (int i = 0; i < archive.size(); i++) d.scpArchive.add(archive.getString(i));
+        d.customScpCount = n.getInt("customScpCount");
         return d;
     }
 }
