@@ -20,6 +20,8 @@ public class FoundationData {
     public long money = 250_000, lastIncome, lastUpkeep;
     public int scientists, engineers, dclass, mtf, security = 40, research, level = 1, favor = 50;
     public int day = 1, o5Cooldown, experiments, breaches, dclassDead;
+    public int powerLevel = 1, alarmTicks;
+    public boolean lockdown, powerFailure;
     public boolean welcomed, baseBuilt;
     public int starter;            // бит = бесплатный стартовый шаг уже использован
     public int sectors;            // битовая маска построенных секторов
@@ -43,6 +45,8 @@ public class FoundationData {
     public int guards() { return Math.min(14, 2 + (has(5) ? 4 : 0) + security / 20); }
     public long levelCost() { return 100L * level * level * level; }
     public long securityCost() { return 40_000L + security * 2_000L; }
+    public long powerCost() { return 55_000L * powerLevel; }
+    public int effectiveSecurity() { return Math.max(0, Math.min(100, security + (powerFailure ? -20 : powerLevel * 3) + (lockdown ? 15 : 0))); }
 
     public int clsOf(int code) {
         if (code >= Scp.CUSTOM_BASE) { int i = code - Scp.CUSTOM_BASE; return i < custom.size() ? custom.get(i)[1] : 0; }
@@ -65,7 +69,7 @@ public class FoundationData {
     }
     public long upkeep() {
         int secs = Integer.bitCount(sectors);
-        return scientists * 400L + engineers * 350L + dclass * 50L + mtf * 1_200L + anomalies() * 600L + secs * 500L + guards() * 300L;
+        return scientists * 400L + engineers * 350L + dclass * 50L + mtf * 1_200L + anomalies() * 600L + secs * 500L + guards() * 300L + powerLevel * 900L + (lockdown ? 2_500L : 0L);
     }
     public static String fmt(long v) { return String.format(Locale.US, "$%,d", v); }
 
@@ -89,6 +93,8 @@ public class FoundationData {
             case 10 -> buyItem(0, 20_000);
             case 11 -> buyItem(1, 5_000);
             case 12 -> upgradeWalls();
+            case 13 -> setLockdown();
+            case 14 -> upgradePower();
             default -> { }
         }
     }
@@ -151,6 +157,21 @@ public class FoundationData {
         if (wallLevel >= 3) { log("Стены уже максимальной высоты."); return; }
         if (!pay(80_000L * (wallLevel + 1))) return;
         wallLevel++; pending.add(new int[]{OP_REBUILD, 0, 0}); log("Периметр укреплён.");
+    }
+
+    private void setLockdown() {
+        lockdown = !lockdown;
+        alarmTicks = lockdown ? 1200 : 0;
+        log(lockdown ? "ПРОТОКОЛ ИЗОЛЯЦИИ: шлюзы закрыты, персоналу приказано укрыться." : "Протокол изоляции снят. Сектора разблокированы.");
+        pending.add(new int[]{OP_REBUILD, 0, 0});
+    }
+
+    private void upgradePower() {
+        if (powerLevel >= 5) { log("Энергосистема уже на максимальном уровне."); return; }
+        if (!pay(powerCost())) return;
+        powerLevel++;
+        powerFailure = false;
+        log("Энергосистема улучшена до уровня " + powerLevel + ". Резерв питания увеличен.");
     }
 
     private void buyScp(int code) {
@@ -224,8 +245,9 @@ public class FoundationData {
         money += lastIncome - lastUpkeep;
         if (money < 0) { money = 0; security = Math.max(0, security - 5); favor = Math.max(0, favor - 3); log("Бюджет исчерпан! Безопасность падает."); }
         if (o5Cooldown > 0) o5Cooldown--;
+        if (alarmTicks > 0 && --alarmTicks == 0) { lockdown = false; log("Протокол изоляции автоматически завершён."); }
         double threat = countCls(0) + countCls(1) * 3.0 + countCls(2) * 8.0;
-        double chance = threat * 0.010 * (1 - security / 100.0 * 0.9) * (1 - Math.min(mtf, 10) * 0.05);
+        double chance = threat * 0.010 * (1 - effectiveSecurity() / 100.0 * 0.9) * (1 - Math.min(mtf, 10) * 0.05) * (lockdown ? 0.35 : 1.0);
         chance = Math.min(0.4, chance);
         if (threat > 0 && r.nextDouble() < chance) {
             int pick = r.nextInt(anomalies()), cell = -1;
@@ -256,6 +278,7 @@ public class FoundationData {
         n.putInt("security", security); n.putInt("research", research); n.putInt("level", level); n.putInt("favor", favor);
         n.putInt("day", day); n.putInt("o5Cooldown", o5Cooldown); n.putInt("experiments", experiments);
         n.putInt("breaches", breaches); n.putInt("dclassDead", dclassDead); n.putBoolean("welcomed", welcomed);
+        n.putInt("powerLevel", powerLevel); n.putInt("alarmTicks", alarmTicks); n.putBoolean("lockdown", lockdown); n.putBoolean("powerFailure", powerFailure);
         n.putBoolean("baseBuilt", baseBuilt); n.putInt("starter", starter); n.putInt("sectors", sectors);
         n.putInt("style", style); n.putInt("wallLevel", wallLevel);
         n.putInt("bx", baseX); n.putInt("by", baseY); n.putInt("bz", baseZ);
@@ -273,6 +296,7 @@ public class FoundationData {
         d.security = n.getInt("security"); d.research = n.getInt("research"); d.level = Math.max(1, n.getInt("level")); d.favor = n.getInt("favor");
         d.day = Math.max(1, n.getInt("day")); d.o5Cooldown = n.getInt("o5Cooldown"); d.experiments = n.getInt("experiments");
         d.breaches = n.getInt("breaches"); d.dclassDead = n.getInt("dclassDead"); d.welcomed = n.getBoolean("welcomed");
+        d.powerLevel = Math.max(1, Math.min(5, n.contains("powerLevel") ? n.getInt("powerLevel") : 1)); d.alarmTicks = n.getInt("alarmTicks"); d.lockdown = n.getBoolean("lockdown"); d.powerFailure = n.getBoolean("powerFailure");
         d.baseBuilt = n.getBoolean("baseBuilt"); d.starter = n.getInt("starter"); d.sectors = n.getInt("sectors");
         d.style = n.getInt("style"); d.wallLevel = n.getInt("wallLevel");
         d.baseX = n.getInt("bx"); d.baseY = n.getInt("by"); d.baseZ = n.getInt("bz");
