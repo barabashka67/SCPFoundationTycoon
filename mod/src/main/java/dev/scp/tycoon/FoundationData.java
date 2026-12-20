@@ -14,9 +14,9 @@ import java.util.concurrent.ThreadLocalRandom;
 public class FoundationData {
     public static final int CYCLE_TICKS = 400; // 1 "день" = 20 секунд
 
-    public long money = 500_000, lastIncome = 0, lastUpkeep = 0;
-    public int staff = 8, dclass = 12, mtf = 0, security = 50, research = 0, level = 1, favor = 50;
-    public int safe = 1, euclid = 0, keter = 0, day = 1, o5Cooldown = 0;
+    public long money = 100_000, lastIncome = 0, lastUpkeep = 0;
+    public int staff = 0, dclass = 0, mtf = 0, security = 50, research = 0, level = 1, favor = 50;
+    public int safe = 0, euclid = 0, keter = 0, day = 1, o5Cooldown = 0;
     public int experiments = 0, breaches = 0, dclassDead = 0;
     public boolean welcomed = false;
     public boolean facilityBuilt = false, starterNpcsSpawned = false;
