@@ -8,6 +8,12 @@ import net.minecraft.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.entity.ai.goal.WanderAroundFarGoal;
 import net.minecraft.entity.mob.HostileEntity;
 import net.minecraft.entity.mob.ZombieEntity;
+import net.minecraft.entity.damage.DamageSource;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import dev.scp.tycoon.FoundationData;
+import dev.scp.tycoon.FoundationState;
+import dev.scp.tycoon.Net;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.world.World;
 
@@ -38,6 +44,26 @@ public class FoundationNpcEntity extends ZombieEntity {
 
     @Override
     protected boolean burnsInDaylight() { return false; }
+
+    @Override
+    public void onDeath(DamageSource source) {
+        super.onDeath(source);
+        if (this.getWorld().isClient || !(this.getWorld() instanceof ServerWorld world)) return;
+        if (world.getServer().getPlayerManager().getPlayerList().isEmpty()) return;
+        ServerPlayerEntity owner = world.getServer().getPlayerManager().getPlayerList().get(0);
+        FoundationState state = FoundationState.get(world.getServer());
+        FoundationData data = state.of(owner.getUuid());
+        if (this.getType() == ModEntities.CLASS_D) {
+            data.dclass = Math.max(0, data.dclass - 1);
+            data.dclassDead++;
+            data.log("Погиб сотрудник класса-D. Требуется пополнение персонала.");
+        } else {
+            data.staff = Math.max(0, data.staff - 1);
+            data.log("Погиб сотрудник Фонда. Требуется набор замены.");
+        }
+        state.markDirty();
+        Net.sendState(owner, data, -1);
+    }
 
     @Override
     public boolean cannotDespawn() { return true; }
