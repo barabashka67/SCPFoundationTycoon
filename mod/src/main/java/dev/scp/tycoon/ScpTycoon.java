@@ -28,6 +28,11 @@ public class ScpTycoon implements ModInitializer {
         FabricDefaultAttributeRegistry.register(ModEntities.SCP_173, ModEntities.create173Attributes());
         FabricDefaultAttributeRegistry.register(ModEntities.SCP_049, ModEntities.create049Attributes());
         FabricDefaultAttributeRegistry.register(ModEntities.SCP_096, ModEntities.create096Attributes());
+        for (var anomaly : java.util.List.of(ModEntities.SCP_106,ModEntities.SCP_682,ModEntities.SCP_939,ModEntities.SCP_999,
+                ModEntities.SCP_008,ModEntities.SCP_035,ModEntities.SCP_131,ModEntities.SCP_076,ModEntities.SCP_087_1,
+                ModEntities.SCP_1048,ModEntities.SCP_1048_A,ModEntities.SCP_457,ModEntities.SCP_3199,ModEntities.SCP_966,ModEntities.SCP_1507)) {
+            FabricDefaultAttributeRegistry.register(anomaly, ModEntities.createAnomalyAttributes());
+        }
         FabricDefaultAttributeRegistry.register(ModEntities.SCIENTIST, ModEntities.createNpcAttributes());
         FabricDefaultAttributeRegistry.register(ModEntities.CLASS_D, ModEntities.createNpcAttributes());
         FabricDefaultAttributeRegistry.register(ModEntities.GUARD, ModEntities.createGuardAttributes());
@@ -114,10 +119,25 @@ public class ScpTycoon implements ModInitializer {
                                 case "173" -> ModEntities.SCP_173.create(player.getServerWorld());
                                 case "049" -> ModEntities.SCP_049.create(player.getServerWorld());
                                 case "096" -> ModEntities.SCP_096.create(player.getServerWorld());
+                                case "106" -> ModEntities.SCP_106.create(player.getServerWorld());
+                                case "682" -> ModEntities.SCP_682.create(player.getServerWorld());
+                                case "939" -> ModEntities.SCP_939.create(player.getServerWorld());
+                                case "999" -> ModEntities.SCP_999.create(player.getServerWorld());
+                                case "008" -> ModEntities.SCP_008.create(player.getServerWorld());
+                                case "035" -> ModEntities.SCP_035.create(player.getServerWorld());
+                                case "131" -> ModEntities.SCP_131.create(player.getServerWorld());
+                                case "076" -> ModEntities.SCP_076.create(player.getServerWorld());
+                                case "087-1", "087_1" -> ModEntities.SCP_087_1.create(player.getServerWorld());
+                                case "1048" -> ModEntities.SCP_1048.create(player.getServerWorld());
+                                case "1048-a", "1048_a" -> ModEntities.SCP_1048_A.create(player.getServerWorld());
+                                case "457" -> ModEntities.SCP_457.create(player.getServerWorld());
+                                case "3199" -> ModEntities.SCP_3199.create(player.getServerWorld());
+                                case "966" -> ModEntities.SCP_966.create(player.getServerWorld());
+                                case "1507" -> ModEntities.SCP_1507.create(player.getServerWorld());
                                 default -> null;
                             };
                             if (entity == null) {
-                                ctx.getSource().sendError(Text.literal("Доступны тестовые SCP: 173, 049, 096."));
+                                ctx.getSource().sendError(Text.literal("Доступны SCP: 173, 049, 096, 106, 682, 939, 999, 008, 035, 131, 076, 087-1, 1048, 1048-A, 457, 3199, 966, 1507."));
                                 return 0;
                             }
                             entity.refreshPositionAndAngles(pos, player.getYaw(), 0);
@@ -126,7 +146,7 @@ public class ScpTycoon implements ModInitializer {
                             return 1;
                         })))
                     .then(CommandManager.literal("help").executes(ctx -> {
-                        ctx.getSource().sendFeedback(() -> Text.literal("/scp test full — построить полный фонд; /scp test scp 173|049|096 — создать SCP для теста."), false);
+                        ctx.getSource().sendFeedback(() -> Text.literal("/scp test full — построить полный фонд; /scp test scp <номер> — создать SCP для теста (173, 049, 096, 106, 682, 939, 999, 008, 035, 131, 076, 087-1, 1048, 1048-A, 457, 3199, 966, 1507)."), false);
                         return 1;
                     }))
                 ))
