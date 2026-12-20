@@ -19,8 +19,22 @@ public final class Net {
             server.execute(() -> {
                 FoundationState st = FoundationState.get(server);
                 FoundationData d = st.of(player.getUuid());
-                if (a >= 20 && a <= 24) FoundationBuilder.perform(player, d, a);
-                else d.act(a);
+                if (a >= 20 && a <= 24) {
+                    FoundationBuilder.perform(player, d, a);
+                } else {
+                    int oldStaff = d.staff;
+                    int oldDClass = d.dclass;
+                    int oldMtf = d.mtf;
+                    d.act(a);
+                    if (a == 0 || a == 1) {
+                        int hired = d.dclass - oldDClass;
+                        if (hired > 0) FoundationBuilder.spawnRecruits(player, d, 2, hired);
+                    } else if (a == 2 && d.staff > oldStaff) {
+                        FoundationBuilder.spawnRecruits(player, d, 0, d.staff - oldStaff);
+                    } else if (a == 3 && d.mtf > oldMtf) {
+                        FoundationBuilder.spawnRecruits(player, d, 1, 4);
+                    }
+                }
                 st.markDirty();
                 sendState(player, d, -1);
             });
