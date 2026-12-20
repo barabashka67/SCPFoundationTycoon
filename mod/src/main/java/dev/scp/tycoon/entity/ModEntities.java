@@ -19,6 +19,35 @@ public final class ModEntities {
     public static final EntityType<Scp096Entity> SCP_096 = Registry.register(Registries.ENTITY_TYPE, ScpTycoon.id("scp_096"),
             FabricEntityTypeBuilder.<Scp096Entity>create(SpawnGroup.MONSTER, Scp096Entity::new).dimensions(EntityDimensions.fixed(0.6F, 2.4F)).trackRangeBlocks(80).trackedUpdateRate(2).build());
 
+    // Extended physical anomaly catalogue (unique registry IDs, texture and AI profile).
+    public static final EntityType<ScpAnomalyEntity> SCP_106 = anomaly("scp_106", 0.9F, 2.1F);
+    public static final EntityType<ScpAnomalyEntity> SCP_682 = anomaly("scp_682", 1.5F, 3.0F);
+    public static final EntityType<ScpAnomalyEntity> SCP_939 = anomaly("scp_939", 1.1F, 2.0F);
+    public static final EntityType<ScpAnomalyEntity> SCP_999 = anomaly("scp_999", 0.9F, 1.0F);
+    public static final EntityType<ScpAnomalyEntity> SCP_008 = anomaly("scp_008", 0.7F, 1.9F);
+    public static final EntityType<ScpAnomalyEntity> SCP_035 = anomaly("scp_035", 0.6F, 1.9F);
+    public static final EntityType<ScpAnomalyEntity> SCP_131 = anomaly("scp_131", 0.65F, 0.75F);
+    public static final EntityType<ScpAnomalyEntity> SCP_076 = anomaly("scp_076", 0.7F, 2.0F);
+    public static final EntityType<ScpAnomalyEntity> SCP_087_1 = anomaly("scp_087_1", 0.7F, 2.0F);
+    public static final EntityType<ScpAnomalyEntity> SCP_1048 = anomaly("scp_1048", 0.6F, 1.0F);
+    public static final EntityType<ScpAnomalyEntity> SCP_1048_A = anomaly("scp_1048_a", 0.8F, 1.8F);
+    public static final EntityType<ScpAnomalyEntity> SCP_457 = anomaly("scp_457", 0.8F, 2.0F);
+    public static final EntityType<ScpAnomalyEntity> SCP_3199 = anomaly("scp_3199", 1.0F, 2.2F);
+    public static final EntityType<ScpAnomalyEntity> SCP_966 = anomaly("scp_966", 0.7F, 1.9F);
+    public static final EntityType<ScpAnomalyEntity> SCP_1507 = anomaly("scp_1507", 0.9F, 1.8F);
+
+    private static EntityType<ScpAnomalyEntity> anomaly(String id, float width, float height) {
+        return Registry.register(Registries.ENTITY_TYPE, ScpTycoon.id(id),
+                FabricEntityTypeBuilder.<ScpAnomalyEntity>create(SpawnGroup.MONSTER, ScpAnomalyEntity::new)
+                        .dimensions(EntityDimensions.fixed(width,height)).trackRangeBlocks(80).trackedUpdateRate(2).build());
+    }
+
+    public static DefaultAttributeContainer.Builder createAnomalyAttributes() {
+        return PathAwareEntity.createMobAttributes().add(EntityAttributes.GENERIC_MAX_HEALTH, 70.0D)
+                .add(EntityAttributes.GENERIC_MOVEMENT_SPEED, 0.29D).add(EntityAttributes.GENERIC_ATTACK_DAMAGE, 10.0D)
+                .add(EntityAttributes.GENERIC_FOLLOW_RANGE, 36.0D);
+    }
+
     public static final EntityType<FoundationNpcEntity> SCIENTIST = npc("scientist");
     public static final EntityType<FoundationNpcEntity> GUARD = npc("guard");
     public static final EntityType<FoundationNpcEntity> CLASS_D = npc("class_d");
