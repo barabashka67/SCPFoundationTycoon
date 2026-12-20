@@ -40,6 +40,9 @@ public class ScpTycoonClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.SCP_173, Scp173Renderer::new);
         EntityRendererRegistry.register(ModEntities.SCP_049, ctx -> new ScpHumanoidRenderer<>(ctx, new net.minecraft.util.Identifier("scptycoon", "textures/entity/scp_049.png")));
         EntityRendererRegistry.register(ModEntities.SCP_096, ctx -> new ScpHumanoidRenderer<>(ctx, new net.minecraft.util.Identifier("scptycoon", "textures/entity/scp_096.png")));
+        EntityRendererRegistry.register(ModEntities.SCIENTIST, ctx -> new ScpHumanoidRenderer<>(ctx, new net.minecraft.util.Identifier("scptycoon", "textures/entity/scientist.png")));
+        EntityRendererRegistry.register(ModEntities.GUARD, ctx -> new ScpHumanoidRenderer<>(ctx, new net.minecraft.util.Identifier("scptycoon", "textures/entity/guard.png")));
+        EntityRendererRegistry.register(ModEntities.CLASS_D, ctx -> new ScpHumanoidRenderer<>(ctx, new net.minecraft.util.Identifier("scptycoon", "textures/entity/class_d.png")));
         openKey = KeyBindingHelper.registerKeyBinding(
                 new KeyBinding("key.scptycoon.console", GLFW.GLFW_KEY_K, "key.categories.scptycoon"));
 
