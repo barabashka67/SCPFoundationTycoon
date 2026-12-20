@@ -34,6 +34,12 @@ public final class Net {
                     } else if (a == 3 && d.mtf > oldMtf) {
                         FoundationBuilder.spawnRecruits(player, d, 1, 4);
                     }
+                    if (d.dclass < oldDClass) FoundationBuilder.removeRecruits(player.getServer().getOverworld(), d, 2, oldDClass - d.dclass);
+                    if (d.staff < oldStaff) {
+                        int losses = oldStaff - d.staff;
+                        int removed = FoundationBuilder.removeRecruits(player.getServer().getOverworld(), d, 0, losses);
+                        if (removed < losses) FoundationBuilder.removeRecruits(player.getServer().getOverworld(), d, 1, losses - removed);
+                    }
                 }
                 st.markDirty();
                 sendState(player, d, -1);
