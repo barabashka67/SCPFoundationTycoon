@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-mod:
@@ -29,6 +29,15 @@ jobs:
           name: SCP-Foundation-Tycoon-Mod
           path: mod/build/libs/*.jar
           if-no-files-found: error
+      - name: Publish latest mod for launcher
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view launcher-latest >/dev/null 2>&1; then
+            gh release create launcher-latest --title "SCP Foundation Tycoon - Latest Alpha" --notes "Automatically updated mod package for the SCP Foundation Tycoon launcher." --prerelease
+          fi
+          gh release upload launcher-latest mod/build/libs/scp-foundation-tycoon-*.jar --clobber
 
   build-launcher:
     name: Build Windows launcher
