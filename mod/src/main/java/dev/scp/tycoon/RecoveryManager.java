@@ -64,7 +64,7 @@ public final class RecoveryManager {
         if(subject==null) { data.log("Ошибка формирования объекта обнаружения."); return false; }
         subject.refreshPositionAndAngles(site,world.getRandom().nextFloat()*360F,0F);
         subject.setInvulnerable(true);
-        subject.addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING,2400,0,false,false));
+        if(subject instanceof net.minecraft.entity.LivingEntity living) living.addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING,2400,0,false,false));
         world.spawnEntity(subject);
 
         List<UUID> team=new ArrayList<>();
@@ -93,8 +93,8 @@ public final class RecoveryManager {
             if(subject!=null && !subject.isRemoved()) {
                 FoundationData data=FoundationState.get(server).of(m.owner);
                 subject.setInvulnerable(false);
-                subject.removeStatusEffect(StatusEffects.GLOWING);
-                subject.setAiDisabled(true);
+                if(subject instanceof net.minecraft.entity.LivingEntity living) living.removeStatusEffect(StatusEffects.GLOWING);
+                if(subject instanceof net.minecraft.entity.mob.MobEntity mob) mob.setAiDisabled(true);
                 subject.refreshPositionAndAngles(data.facilityX+12.5,data.facilityY+1,data.facilityZ+9.5,0,0);
                 data.euclid++;
                 data.scpArchive.add("SCP-"+(subject instanceof Scp173Entity?"173":subject instanceof Scp049Entity?"049":subject instanceof Scp096Entity?"096":"???")+" — доставлен группой захвата [Euclid]");
