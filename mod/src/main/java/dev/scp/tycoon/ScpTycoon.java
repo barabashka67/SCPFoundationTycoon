@@ -22,6 +22,9 @@ public class ScpTycoon implements ModInitializer {
         FabricDefaultAttributeRegistry.register(ModEntities.SCP_173, ModEntities.create173Attributes());
         FabricDefaultAttributeRegistry.register(ModEntities.SCP_049, ModEntities.create049Attributes());
         FabricDefaultAttributeRegistry.register(ModEntities.SCP_096, ModEntities.create096Attributes());
+        FabricDefaultAttributeRegistry.register(ModEntities.SCIENTIST, ModEntities.createNpcAttributes());
+        FabricDefaultAttributeRegistry.register(ModEntities.CLASS_D, ModEntities.createNpcAttributes());
+        FabricDefaultAttributeRegistry.register(ModEntities.GUARD, ModEntities.createGuardAttributes());
         ModBlocks.register();
         Net.registerServer();
 
@@ -77,6 +80,12 @@ public class ScpTycoon implements ModInitializer {
                 p.getInventory().offerOrDrop(new ItemStack(ModBlocks.RESEARCH_TERMINAL.asItem()));
                 p.getInventory().offerOrDrop(new ItemStack(ModBlocks.STEEL_PLATE.asItem(), 64));
                 p.getInventory().offerOrDrop(new ItemStack(ModBlocks.INDUSTRIAL_LIGHT.asItem(), 16));
+                p.getInventory().offerOrDrop(new ItemStack(ModBlocks.CCTV_CAMERA.asItem(), 4));
+                p.getInventory().offerOrDrop(new ItemStack(ModBlocks.CCTV_MONITOR.asItem(), 1));
+                p.getInventory().offerOrDrop(new ItemStack(ModBlocks.POWER_GENERATOR.asItem(), 1));
+                p.getInventory().offerOrDrop(new ItemStack(ModBlocks.SCIENTIST_SPAWN_EGG, 2));
+                p.getInventory().offerOrDrop(new ItemStack(ModBlocks.GUARD_SPAWN_EGG, 2));
+                p.getInventory().offerOrDrop(new ItemStack(ModBlocks.CLASS_D_SPAWN_EGG, 2));
                 st.markDirty();
                 p.sendMessage(Text.literal("Добро пожаловать, Директор. Нажмите K или ПКМ по Консоли Директора.").formatted(Formatting.RED), false);
             }
