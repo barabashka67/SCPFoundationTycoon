@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="420" viewBox="0 0 360 420">
+<defs>
+ <linearGradient id="stone" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e1ded4"/><stop offset=".35" stop-color="#89877f"/><stop offset=".72" stop-color="#4d4d4a"/><stop offset="1" stop-color="#242629"/></linearGradient>
+ <radialGradient id="eye"><stop stop-color="#000"/><stop offset=".7" stop-color="#050506"/><stop offset="1" stop-color="#29292b"/></radialGradient>
+ <filter id="shadow"><feGaussianBlur stdDeviation="9"/></filter>
+ <filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".7" numOctaves="3" seed="9"/><feColorMatrix values="0 0 0 0 .25 0 0 0 0 .24 0 0 0 0 .22 0 0 0 .18 0"/></filter>
+</defs>
+<ellipse cx="180" cy="390" rx="105" ry="15" fill="#000" opacity=".45" filter="url(#shadow)"/>
+<g stroke="#252628" stroke-width="5" stroke-linejoin="round" fill="url(#stone)">
+ <path d="M133 145 Q105 165 98 218 L78 300 Q73 322 91 330 Q109 335 119 313 L150 242 L164 193Z"/>
+ <path d="M225 145 Q255 165 262 218 L282 300 Q287 322 269 330 Q251 335 241 313 L210 242 L196 193Z"/>
+ <path d="M135 166 Q115 202 121 262 L111 340 Q108 366 135 371 L166 372 Q180 366 175 342 L177 252 L183 180Z"/>
+ <path d="M225 166 Q245 202 239 262 L249 340 Q252 366 225 371 L194 372 Q180 366 185 342 L183 252 L177 180Z"/>
+ <path d="M132 93 Q135 55 180 47 Q225 55 228 93 L219 159 Q205 181 180 181 Q155 181 141 159Z"/>
+ <path d="M137 151 Q180 172 223 151 L222 190 Q180 211 138 190Z" opacity=".9"/>
+</g>
+<path d="M145 103 Q160 88 172 106 Q173 126 151 132 Q137 122 145 103Z" fill="url(#eye)"/>
+<path d="M215 103 Q200 88 188 106 Q187 126 209 132 Q223 122 215 103Z" fill="url(#eye)"/>
+<path d="M180 120 L169 148 L191 148Z" fill="#353638"/>
+<path d="M159 75 Q180 61 201 75 M145 158 Q180 178 215 158" fill="none" stroke="#f0ede3" stroke-opacity=".35" stroke-width="3"/>
+<path d="M110 211 L139 232 M250 211 L221 232 M135 275 L160 288 M225 275 L200 288 M145 345 L165 350 M215 345 L195 350" stroke="#252628" stroke-width="4" opacity=".7"/>
+<path d="M130 90 Q180 30 230 90 L225 160 Q180 194 135 160Z" filter="url(#rough)" opacity=".45"/>
+</svg>
