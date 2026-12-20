@@ -35,30 +35,36 @@ public final class FoundationBuilder {
 
     private static BlockPos findBuildSite(ServerWorld world) {
         BlockPos spawn = world.getSpawnPos();
-        for (int radius = 0; radius <= 64; radius += 8) {
-            for (int dx = -radius; dx <= radius; dx += 8) {
-                for (int dz = -radius; dz <= radius; dz += 8) {
-                    if (radius > 0 && Math.max(Math.abs(dx), Math.abs(dz)) != radius) continue;
-                    int x = spawn.getX() + dx;
-                    int z = spawn.getZ() + dz;
-                    int y = world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, x, z);
-                    int[][] samples = {{x - 8, z - 6}, {x + 8, z - 6}, {x - 8, z + 6}, {x + 8, z + 6}, {x, z}};
-                    boolean suitable = true;
-                    for (int[] sample : samples) {
-                        int surfaceY = world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, sample[0], sample[1]);
-                        BlockPos surface = new BlockPos(sample[0], surfaceY - 1, sample[1]);
-                        if (Math.abs(surfaceY - y) > 2 || !world.getBlockState(surface).isSolidBlock(world, surface)
-                                || !world.getBlockState(surface).getFluidState().isEmpty()) {
-                            suitable = false;
-                            break;
-                        }
+        // Search a complete 17x13 footprint; the entire foundation must be level, dry and clear.
+        for (int radius = 0; radius <= 256; radius += 8) {
+            for (int dx = -radius; dx <= radius; dx += 8) for (int dz = -radius; dz <= radius; dz += 8) {
+                if (radius > 0 && Math.max(Math.abs(dx), Math.abs(dz)) != radius) continue;
+                int x=spawn.getX()+dx, z=spawn.getZ()+dz, minY=Integer.MAX_VALUE, maxY=Integer.MIN_VALUE;
+                boolean valid=true;
+                for(int sx=-8;sx<=8 && valid;sx++) for(int sz=-6;sz<=6;sz++) {
+                    int sy=world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES,x+sx,z+sz);
+                    minY=Math.min(minY,sy); maxY=Math.max(maxY,sy);
+                    BlockPos ground=new BlockPos(x+sx,sy-1,z+sz);
+                    if(maxY-minY>1 || sy<=world.getBottomY()+6 || sy>=world.getTopY()-8
+                            || !world.getBlockState(ground).isSolidBlock(world,ground)
+                            || !world.getBlockState(ground).getFluidState().isEmpty()) { valid=false; break; }
+                    for(int yy=sy;yy<=sy+6;yy++) {
+                        BlockPos p=new BlockPos(x+sx,yy,z+sz);
+                        if(!world.getBlockState(p).getFluidState().isEmpty()
+                                || (!world.getBlockState(p).isAir() && !world.getBlockState(p).isReplaceable())) { valid=false; break; }
                     }
-                    if (suitable) return new BlockPos(x, y, z);
                 }
+                if(valid) return new BlockPos(x,maxY,z);
             }
         }
-        int x = spawn.getX(), z = spawn.getZ();
-        return new BlockPos(x, world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, x, z), z);
+        // Guaranteed fallback: flatten and clear the full footprint around world spawn before building.
+        int x=spawn.getX(), z=spawn.getZ(), y=world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES,x,z);
+        for(int sx=-8;sx<=8;sx++) for(int sz=-6;sz<=6;sz++) {
+            int sy=world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES,x+sx,z+sz);
+            for(int yy=Math.min(y,sy);yy<Math.max(y,sy);yy++) world.setBlockState(new BlockPos(x+sx,yy,z+sz),Blocks.DIRT.getDefaultState(),3);
+            for(int yy=Math.max(y,sy);yy<=Math.max(y,sy)+6;yy++) world.setBlockState(new BlockPos(x+sx,yy,z+sz),Blocks.AIR.getDefaultState(),3);
+        }
+        return new BlockPos(x,y,z);
     }
 
     private static dev.scp.tycoon.entity.FoundationNpcEntity spawn(ServerWorld world, net.minecraft.entity.EntityType<? extends dev.scp.tycoon.entity.FoundationNpcEntity> type, double x, double y, double z) {
