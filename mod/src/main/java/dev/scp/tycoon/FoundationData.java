@@ -20,6 +20,7 @@ public class FoundationData {
     public int experiments = 0, breaches = 0, dclassDead = 0;
     public boolean welcomed = false;
     public boolean facilityBuilt = false, starterNpcsSpawned = false;
+    public boolean starterDDelivered = false, starterSectorBuilt = false, starterWorkersHired = false, starterCameraInstalled = false;
     public int facilityX = 0, facilityY = 0, facilityZ = 0;
     public int facilityStyle = 0, eastWing = 0, staffWing = 0, extraChambers = 0, powerLevel = 1;
     public final List<String> log = new ArrayList<>();
@@ -253,6 +254,8 @@ public class FoundationData {
         n.put("scpArchive", archive);
         n.putInt("customScpCount", customScpCount);
         n.putBoolean("facilityBuilt", facilityBuilt); n.putBoolean("starterNpcsSpawned", starterNpcsSpawned);
+        n.putBoolean("starterDDelivered", starterDDelivered); n.putBoolean("starterSectorBuilt", starterSectorBuilt);
+        n.putBoolean("starterWorkersHired", starterWorkersHired); n.putBoolean("starterCameraInstalled", starterCameraInstalled);
         n.putInt("facilityX", facilityX); n.putInt("facilityY", facilityY); n.putInt("facilityZ", facilityZ);
         n.putInt("facilityStyle", facilityStyle); n.putInt("eastWing", eastWing); n.putInt("staffWing", staffWing);
         n.putInt("extraChambers", extraChambers); n.putInt("powerLevel", powerLevel);
@@ -273,6 +276,8 @@ public class FoundationData {
         for (int i = 0; i < archive.size(); i++) d.scpArchive.add(archive.getString(i));
         d.customScpCount = n.getInt("customScpCount");
         d.facilityBuilt = n.getBoolean("facilityBuilt"); d.starterNpcsSpawned = n.getBoolean("starterNpcsSpawned");
+        d.starterDDelivered = n.getBoolean("starterDDelivered"); d.starterSectorBuilt = n.getBoolean("starterSectorBuilt");
+        d.starterWorkersHired = n.getBoolean("starterWorkersHired"); d.starterCameraInstalled = n.getBoolean("starterCameraInstalled");
         d.facilityX = n.getInt("facilityX"); d.facilityY = n.getInt("facilityY"); d.facilityZ = n.getInt("facilityZ");
         d.facilityStyle = n.getInt("facilityStyle"); d.eastWing = n.getInt("eastWing"); d.staffWing = n.getInt("staffWing");
         d.extraChambers = n.getInt("extraChambers"); d.powerLevel = Math.max(1, n.getInt("powerLevel"));
