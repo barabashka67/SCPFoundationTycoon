@@ -2,6 +2,7 @@ using Microsoft.Win32;
 using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
+using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -11,8 +12,8 @@ public partial class MainWindow : Window
 {
     private readonly string root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SCPFoundationTycoon");
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromMinutes(3) };
-    private const string ModUrl = "https://github.com/barabashka67/SCPFoundationTycoon/releases/download/launcher-latest/scp-foundation-tycoon-0.1.0-alpha.jar";
     private const string FabricApiUrl = "https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.116.0+1.21.1/fabric-api-0.116.0+1.21.1.jar";
+    private const string EmbeddedModResource = "SCPFoundationLauncher.Assets.scp-foundation-tycoon.jar";
     private string? selectedSkin;
 
     public MainWindow()
@@ -93,24 +94,38 @@ public partial class MainWindow : Window
         {
             var mods = Path.Combine(root, "game", "mods");
             Directory.CreateDirectory(mods);
-            StatusText.Text = "Загрузка актуальной версии SCP Foundation Tycoon...";
-            await DownloadJarAsync(ModUrl, Path.Combine(mods, "scp-foundation-tycoon-0.1.0-alpha.jar"));
-            StatusText.Text = "Загрузка Fabric API...";
+
+            StatusText.Text = "Встраиваем SCP Foundation Tycoon из ресурсов лаунчера...";
+            await InstallEmbeddedModAsync(Path.Combine(mods, "scp-foundation-tycoon.jar"));
+
+            StatusText.Text = "Загрузка Fabric API для Minecraft 1.21.1...";
             await DownloadJarAsync(FabricApiUrl, Path.Combine(mods, "fabric-api-0.116.0+1.21.1.jar"));
-            StatusText.Text = "Мод и Fabric API установлены в изолированный игровой профиль.";
+
+            StatusText.Text = "Игровые моды подготовлены.";
             MessageBox.Show(this,
-                "Мод SCP Foundation Tycoon и Fabric API установлены автоматически в папку игрового профиля лаунчера. Отдельно скачивать и переносить JAR не нужно.\n\nВажно: полноценный запуск Minecraft пока требует следующего этапа — официальной авторизации Microsoft и установки клиента Minecraft/Fabric.",
-                "Игровые файлы установлены", MessageBoxButton.OK, MessageBoxImage.Information);
+                "Готово: SCP Foundation Tycoon уже встроен в этот EXE и извлечён в игровой профиль автоматически. Отдельно скачивать JAR мода не требуется. Fabric API загружен отдельно как зависимость Fabric.\n\nЭто пока подготовка файлов, а не запуск Minecraft: следующий этап — официальный вход Microsoft, установка Minecraft/Fabric и реальный запуск игры.",
+                "Профиль подготовлен", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
             StatusText.Text = "Не удалось подготовить игровой профиль.";
-            MessageBox.Show(this, "Ошибка загрузки игровых файлов: " + ex.Message, "Ошибка установки", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(this, "Ошибка подготовки игровых файлов: " + ex.Message, "Ошибка установки", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {
             LaunchButton.IsEnabled = true;
         }
+    }
+
+    private static async Task InstallEmbeddedModAsync(string destination)
+    {
+        await using var resource = Assembly.GetExecutingAssembly().GetManifestResourceStream(EmbeddedModResource)
+            ?? throw new InvalidOperationException("В лаунчере не найден встроенный файл мода. Проверьте комплект сборки.");
+        await using var output = new FileStream(destination + ".tmp", FileMode.Create, FileAccess.Write, FileShare.None);
+        await resource.CopyToAsync(output);
+        await output.FlushAsync();
+        output.Close();
+        File.Move(destination + ".tmp", destination, true);
     }
 
     private static async Task DownloadJarAsync(string url, string destination)
