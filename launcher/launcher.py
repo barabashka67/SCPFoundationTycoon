@@ -33,7 +33,7 @@ def data_dir() -> Path:
 
 GAME = data_dir()
 CFG_PATH = GAME / "launcher_config.json"
-DEFAULTS = {"nick": "Director", "ram": 4, "res": "1920x1080", "graphics": "Высокая", "lang": "Русский",
+DEFAULTS = {"nick": "Director", "account_mode": "offline", "ram": 4, "res": "1920x1080", "graphics": "Высокая", "lang": "Русский",
             "fullscreen": False, "render": 12, "slim": False, "launches": 0, "seconds": 0}
 
 
@@ -127,8 +127,26 @@ class LaunchWorker(QThread):
             self.write_skin_flags()
             self.status.emit("Запуск…")
             c = self.cfg
-            w, h = c["res"].split("x")
-            raise RuntimeError("Для запуска Minecraft требуется официальный вход Microsoft и подтверждённая лицензия. Авторизация ещё не подключена в этой версии лаунчера; мод и Fabric подготовлены, но запуск заблокирован.")
+            if c.get("account_mode", "offline") == "microsoft":
+                raise RuntimeError(
+                    "Вход Microsoft пока не настроен: для официального OAuth нужен зарегистрированный "
+                    "Microsoft/Azure Application Client ID. Выберите «Офлайн-профиль» для локальной "
+                    "одиночной игры. Этот режим не даёт доступ к серверам, требующим лицензионную авторизацию."
+                )
+
+            # Локальный профиль Minecraft для одиночной игры; не подменяет Microsoft-сессию.
+            username = c["nick"]
+            options = {
+                "username": username,
+                "uuid": offline_uuid(username),
+                "token": "0",
+                "user_type": "legacy",
+                "version": vid,
+                "gameDirectory": str(GAME),
+                "launcherName": "SCP Foundation Tycoon",
+                "launcherVersion": APP_VERSION,
+            }
+            cmd = mll.command.get_minecraft_command(vid, str(GAME), options)
             flags = 0x08000000 if sys.platform == "win32" else 0  # CREATE_NO_WINDOW
             proc = subprocess.Popen(cmd, cwd=str(GAME), creationflags=flags)
             self.game_started.emit()
@@ -373,6 +391,17 @@ class Launcher(QWidget):
         w = QWidget(); l = QVBoxLayout(w); l.setContentsMargins(0, 0, 0, 0); l.setSpacing(10)
         l.addWidget(Banner())
         l.addWidget(label("▶  Ваш профиль", "h"))
+        auth_card, auth_layout = card()
+        auth_layout.addWidget(label("Способ входа", "h"))
+        self.account_mode = QComboBox()
+        self.account_mode.addItems(["Офлайн-профиль (одиночная игра)", "Microsoft (официальный вход)"])
+        self.account_mode.setCurrentIndex(1 if self.cfg.get("account_mode") == "microsoft" else 0)
+        self.account_mode.currentIndexChanged.connect(self.account_mode_changed)
+        auth_layout.addWidget(self.account_mode)
+        self.auth_hint = label("", "muted")
+        auth_layout.addWidget(self.auth_hint)
+        self.update_auth_hint()
+        l.addWidget(auth_card)
         pc, pl = card(QHBoxLayout); pl.setSpacing(16)
         self.face = QLabel(); self.face.setFixedSize(84, 84); pl.addWidget(self.face)
         col = QVBoxLayout()
@@ -394,6 +423,22 @@ class Launcher(QWidget):
         self.chk_fs.toggled.connect(lambda v: self.set("fullscreen", v)); gl.addWidget(self.chk_fs, 0, Qt.AlignTop)
         l.addWidget(gc); l.addStretch()
         return w
+
+    def account_mode_changed(self, index):
+        self.set("account_mode", "microsoft" if index == 1 else "offline")
+        self.update_auth_hint()
+
+    def update_auth_hint(self):
+        if self.cfg.get("account_mode") == "microsoft":
+            self.auth_hint.setText(
+                "Microsoft: официальный вход ещё требует Client ID зарегистрированного приложения. "
+                "Пока запуск в этом режиме заблокирован; пароль Microsoft лаунчер не запрашивает."
+            )
+        else:
+            self.auth_hint.setText(
+                "Локальный профиль без Microsoft. Предназначен для одиночного мира; "
+                "серверы с проверкой лицензии недоступны."
+            )
 
     def combo(self, items, key, layout, text):
         row = QHBoxLayout(); row.addWidget(label(text), 1)
