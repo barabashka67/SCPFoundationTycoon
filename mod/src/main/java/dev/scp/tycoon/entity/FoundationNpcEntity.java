@@ -9,6 +9,7 @@ import net.minecraft.entity.ai.goal.WanderAroundFarGoal;
 import net.minecraft.entity.mob.HostileEntity;
 import net.minecraft.entity.mob.ZombieEntity;
 import net.minecraft.entity.damage.DamageSource;
+import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import dev.scp.tycoon.FoundationData;
@@ -19,6 +20,25 @@ import net.minecraft.world.World;
 
 /** Single-player Foundation personnel. Guards defend the site; scientists and Class-D wander safely. */
 public class FoundationNpcEntity extends ZombieEntity {
+    private boolean mtfMember = false;
+    private boolean mtfLeader = false;
+
+    public void setMtfMember(boolean value, boolean leader) { this.mtfMember = value; this.mtfLeader = leader; }
+    public boolean isMtfMember() { return mtfMember; }
+
+    @Override
+    public void writeCustomDataToNbt(NbtCompound nbt) {
+        super.writeCustomDataToNbt(nbt);
+        nbt.putBoolean("MtfMember", mtfMember);
+        nbt.putBoolean("MtfLeader", mtfLeader);
+    }
+
+    @Override
+    public void readCustomDataFromNbt(NbtCompound nbt) {
+        super.readCustomDataFromNbt(nbt);
+        mtfMember = nbt.getBoolean("MtfMember");
+        mtfLeader = nbt.getBoolean("MtfLeader");
+    }
     public FoundationNpcEntity(EntityType<? extends FoundationNpcEntity> type, World world) {
         super(type, world);
         this.setCanPickUpLoot(false);
@@ -57,6 +77,11 @@ public class FoundationNpcEntity extends ZombieEntity {
             data.dclass = Math.max(0, data.dclass - 1);
             data.dclassDead++;
             data.log("Погиб сотрудник класса-D. Требуется пополнение персонала.");
+        } else if (mtfMember) {
+            if (mtfLeader) {
+                data.mtf = Math.max(0, data.mtf - 1);
+                data.log("Потерян командир группы МОГ. Отряд выведен из строя.");
+            }
         } else {
             data.staff = Math.max(0, data.staff - 1);
             data.log("Погиб сотрудник Фонда. Требуется набор замены.");
