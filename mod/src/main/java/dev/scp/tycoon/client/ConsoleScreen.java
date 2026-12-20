@@ -64,6 +64,7 @@ public class ConsoleScreen extends Screen {
             case 6 -> {
                 act(0, "Полевая экспедиция  $25K", 11);
                 act(1, "Создать собственный SCP  $50K / 30 ОИ", 12);
+                act(2, "Заказать поиск SCP  $30K", 34);
             }
             case 7 -> {
                 act(0, "Восточное крыло  $85K", 20);
