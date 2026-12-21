@@ -101,7 +101,9 @@ public sealed class MinecraftBootstrapper
         {
             if (!IsAllowed(lib) || !lib.TryGetProperty("downloads", out var downloads) ||
                 !downloads.TryGetProperty("classifiers", out var classifiers) ||
-                !classifiers.TryGetProperty("natives-windows", out var native)) continue;
+                !lib.TryGetProperty("natives", out var natives) || !natives.TryGetProperty("windows", out var nativeName)) continue;
+            var classifierName = nativeName.GetString()!.Replace("${arch}", "64", StringComparison.Ordinal);
+            if (!classifiers.TryGetProperty(classifierName, out var native)) continue;
             var rel = native.GetProperty("path").GetString()!;
             var archive = SafePath(Path.Combine(_root, "libraries"), rel);
             await DownloadVerifiedAsync(native.GetProperty("url").GetString()!, archive,
@@ -246,10 +248,13 @@ public sealed class MinecraftBootstrapper
         bool allowed = false;
         foreach (var rule in rules.EnumerateArray())
         {
+            if (rule.TryGetProperty("os", out var os))
+            {
+                if (os.TryGetProperty("name", out var name) && name.GetString() != "windows") continue;
+                if (os.TryGetProperty("arch", out var arch) && arch.GetString() is { } archName && !System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture.ToString().Equals(archName, StringComparison.OrdinalIgnoreCase)) continue;
+            }
             var action = rule.GetProperty("action").GetString();
-            if (action == "allow") allowed = true;
-            else if (action == "disallow") allowed = false;
-            if (rule.TryGetProperty("os", out var os) && os.TryGetProperty("name", out var name) && name.GetString() != "windows") continue;
+            allowed = action == "allow";
         }
         return allowed;
     }
