@@ -66,11 +66,48 @@ public class StaffEntity extends PathAwareEntity {
             @Override public boolean canStart() { return (getRole() == GUARD || getRole() == MTF) && super.canStart(); }
         });
         goalSelector.add(3, new Escort(this));
+        goalSelector.add(4, new JobRoutine(this));
         goalSelector.add(5, new WanderAroundFarGoal(this, 0.7));
         goalSelector.add(6, new LookAtEntityGoal(this, PlayerEntity.class, 8f));
         goalSelector.add(7, new LookAroundGoal(this));
         targetSelector.add(1, new ActiveTargetGoal<>(this, ScpEntity.class, 10, false, false,
                 e -> e instanceof ScpEntity s && s.isBreached() && (getRole() == GUARD || getRole() == MTF)));
+    }
+
+    /** Маршруты персонала: учёные и инженеры идут к рабочим зонам, охрана патрулирует. */
+    static class JobRoutine extends Goal {
+        private final StaffEntity e;
+        private BlockPos destination;
+        private int nextMove;
+        JobRoutine(StaffEntity e) { this.e = e; setControls(EnumSet.of(Control.MOVE)); }
+
+        @Override public boolean canStart() {
+            int role = e.getRole();
+            if (e.temp || role == DCLASS || role < SCIENTIST || role > ENGINEER) return false;
+            return e.age % 40 == 0;
+        }
+        @Override public boolean shouldContinue() {
+            return !e.temp && (e.getRole() == SCIENTIST || e.getRole() == ENGINEER
+                    || e.getRole() == GUARD || e.getRole() == MTF);
+        }
+        @Override public void start() { nextMove = 0; }
+        @Override public void tick() {
+            if (!(e.getWorld() instanceof ServerWorld) || e.age < nextMove) return;
+            BlockPos home = e.getPositionTarget();
+            int role = e.getRole();
+            if (role == SCIENTIST) destination = home.add(29, 1, -4);       // исследовательский сектор
+            else if (role == ENGINEER) destination = home.add(-12, 1, -6);  // энергостанция
+            else if (role == GUARD || role == MTF) {
+                int x = e.getRandom().nextInt(61) - 30;
+                int z = e.getRandom().nextInt(61) - 30;
+                destination = home.add(x, 1, z);                            // обход внутренних коридоров
+            }
+            if (destination != null) {
+                e.getNavigation().startMovingTo(destination.getX() + 0.5, destination.getY(), destination.getZ() + 0.5,
+                        role == MTF ? 1.0 : 0.82);
+                nextMove = e.age + (role == GUARD || role == MTF ? 160 : 240);
+            }
+        }
     }
 
     static class Escort extends Goal {
