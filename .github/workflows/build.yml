@@ -16,6 +16,9 @@ jobs:
       - name: Build mod
         working-directory: mod
         run: gradle build
+      - name: Bundle mod into launcher
+        shell: bash
+        run: cp "$(find mod/build/libs -maxdepth 1 -type f -name 'scp-foundation-tycoon-*.jar' ! -name '*-sources.jar' ! -name '*-dev.jar' | head -n 1)" launcher-wpf/ScpFoundationTycoon.jar
       - name: Build WPF launcher
         run: dotnet publish launcher-wpf/ScpFoundationLauncher.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
       - name: Upload WPF launcher

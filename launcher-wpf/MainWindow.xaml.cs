@@ -23,7 +23,7 @@ public partial class MainWindow : Window
             try
             {
                 using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(settings));
-                if (doc.RootElement.TryGetProperty("nick", out var nick)) _nickname = nick.GetString() ?? _nickname;
+                if (doc.RootElement.TryGetProperty("nick", out var nick) || doc.RootElement.TryGetProperty("Nick", out nick)) _nickname = nick.GetString() ?? _nickname;
             }
             catch { }
         }

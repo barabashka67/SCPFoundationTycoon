@@ -12,6 +12,6 @@
     <Product>SCP Foundation Tycoon</Product>
   </PropertyGroup>
   <ItemGroup>
-    <EmbeddedResource Include="..\mod\build\libs\scp-foundation-tycoon-*.jar" LogicalName="scp-foundation-tycoon.jar" Condition="Exists('..\mod\build\libs')" />
+    <EmbeddedResource Include="ScpFoundationTycoon.jar" LogicalName="scp-foundation-tycoon.jar" />
   </ItemGroup>
 </Project>
