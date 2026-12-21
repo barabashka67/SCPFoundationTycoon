@@ -47,6 +47,7 @@ public class StaffEntity extends PathAwareEntity {
     public int getRole() { return dataTracker.get(ROLE); }
     public boolean isTemp() { return temp; }
     public UUID getOwner() { return owner; }
+    public void beginEscort(UUID target) { this.escortOf = target; this.temp = true; this.life = 0; }
 
     public void setup(int role, UUID owner, BlockPos home, boolean temp, UUID escortOf) {
         dataTracker.set(ROLE, role); this.owner = owner; this.temp = temp; this.escortOf = escortOf;
