@@ -14,7 +14,7 @@ public class FoundationData {
     public static final int MAX_LEVEL = 10;
 
     // операции для мира (не сохраняются): {тип, a, b}
-    public static final int OP_HELI = 1, OP_BUILD = 2, OP_SCP = 3, OP_NPC = 4, OP_REMOVE_NPC = 5, OP_BREACH = 6, OP_REBUILD = 7, OP_ITEM = 8, OP_EXPERIMENT = 9;
+    public static final int OP_HELI = 1, OP_BUILD = 2, OP_SCP = 3, OP_NPC = 4, OP_REMOVE_NPC = 5, OP_BREACH = 6, OP_REBUILD = 7, OP_ITEM = 8, OP_EXPERIMENT = 9, OP_CELL_DOOR = 10;
     public final transient List<int[]> pending = new ArrayList<>();
 
     public long money = 250_000, lastIncome, lastUpkeep;
@@ -28,6 +28,7 @@ public class FoundationData {
     public int style, wallLevel;
     public int baseX, baseY, baseZ;
     public int[] cells = new int[MAX_CELLS]; // 0 = пусто, иначе код SCP + 1
+    public boolean[] cellOpen = new boolean[MAX_CELLS]; // состояние двух створок гермошлюза
     public final List<String> customName = new ArrayList<>();
     public final List<int[]> custom = new ArrayList<>(); // {базовая модель, класс, размер%}
     public final List<String> log = new ArrayList<>();
@@ -97,6 +98,9 @@ public class FoundationData {
             case 14 -> upgradePower();
             case 15 -> resolveIncident();
             case 16 -> launchMtfOperation();
+            case 17 -> breachSelectedCell(arg);
+            case 18 -> experimentCell(arg);
+            case 19 -> toggleCellDoors(arg);
             default -> { }
         }
     }
@@ -224,13 +228,31 @@ public class FoundationData {
 
     private void experiment() {
         if (anomalies() == 0) { log("Нет аномалий для экспериментов."); return; }
+        int pick = ThreadLocalRandom.current().nextInt(anomalies());
+        for (int i = 0; i < cells.length; i++) if (cells[i] != 0 && pick-- == 0) { experimentCell(i); return; }
+    }
+
+    private void experimentCell(int cell) {
+        if (cell < 0 || cell >= cellSlots() || cells[cell] == 0) { log("В этой камере нет SCP."); return; }
         if (dclass < 1) { log("Нет Класса-D для экспериментов."); return; }
-        int pick = ThreadLocalRandom.current().nextInt(anomalies()), cell = -1, code = -1;
-        for (int i = 0; i < cells.length; i++) if (cells[i] != 0 && pick-- == 0) { cell = i; code = cells[i] - 1; break; }
-        if (cell < 0) { log("Не найдена камера для процедуры."); return; }
+        if (cellOpen[cell]) { log("Сначала закройте гермошлюз камеры."); return; }
+        int code = cells[cell] - 1;
         dclass--;
         pending.add(new int[]{OP_EXPERIMENT, code, cell});
         log("ПРОЦЕДУРА НАЗНАЧЕНА: врач, охрана и Класс-D направляются к камере " + nameOf(code) + ". Результат будет после завершения опыта.");
+    }
+
+    private void breachSelectedCell(int cell) {
+        if (cell < 0 || cell >= cellSlots() || cells[cell] == 0) { log("В этой камере нет SCP."); return; }
+        pending.add(new int[]{OP_BREACH, cell, 0});
+        log("ВНИМАНИЕ: инициирован аварийный выпуск объекта из камеры " + (cell + 1) + ".");
+    }
+
+    private void toggleCellDoors(int cell) {
+        if (cell < 0 || cell >= cellSlots() || cells[cell] == 0) { log("В этой камере нет SCP."); return; }
+        cellOpen[cell] = !cellOpen[cell];
+        pending.add(new int[]{OP_CELL_DOOR, cell, cellOpen[cell] ? 1 : 0});
+        log("Шлюз камеры " + (cell + 1) + (cellOpen[cell] ? " открыт." : " герметично закрыт."));
     }
 
     private void upgradeLevel() {
@@ -314,7 +336,7 @@ public class FoundationData {
         n.putBoolean("baseBuilt", baseBuilt); n.putInt("starter", starter); n.putInt("sectors", sectors);
         n.putInt("style", style); n.putInt("wallLevel", wallLevel);
         n.putInt("bx", baseX); n.putInt("by", baseY); n.putInt("bz", baseZ);
-        n.putIntArray("cells", cells);
+        n.putIntArray("cells", cells); n.putBooleanArray("cellOpen", cellOpen);
         NbtList cn = new NbtList(); for (String s : customName) cn.add(NbtString.of(s)); n.put("cn", cn);
         NbtList cd = new NbtList(); for (int[] c : custom) cd.add(new NbtIntArray(c)); n.put("cd", cd);
         NbtList l = new NbtList(); for (String s : log) l.add(NbtString.of(s)); n.put("log", l);
@@ -333,6 +355,7 @@ public class FoundationData {
         d.style = n.getInt("style"); d.wallLevel = n.getInt("wallLevel");
         d.baseX = n.getInt("bx"); d.baseY = n.getInt("by"); d.baseZ = n.getInt("bz");
         int[] c = n.getIntArray("cells"); System.arraycopy(c, 0, d.cells, 0, Math.min(c.length, MAX_CELLS));
+        boolean[] doors = n.getBooleanArray("cellOpen"); System.arraycopy(doors, 0, d.cellOpen, 0, Math.min(doors.length, MAX_CELLS));
         NbtList cn = n.getList("cn", NbtElement.STRING_TYPE); for (int i = 0; i < cn.size(); i++) d.customName.add(cn.getString(i));
         NbtList cd = n.getList("cd", NbtElement.INT_ARRAY_TYPE); for (int i = 0; i < cd.size(); i++) d.custom.add(cd.get(i) instanceof NbtIntArray a ? a.getIntArray() : new int[]{0, 0, 100});
         NbtList l = n.getList("log", NbtElement.STRING_TYPE); for (int i = 0; i < l.size(); i++) d.log.add(l.getString(i));
