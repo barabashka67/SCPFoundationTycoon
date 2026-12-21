@@ -130,6 +130,14 @@ public class StaffEntity extends PathAwareEntity {
         super.tick();
         if (!getWorld().isClient && temp) {
             life++;
+            if (getRole() == DCLASS && escortOf != null && owner != null && getWorld() instanceof ServerWorld world) {
+                var targetEntity = world.getEntity(escortOf);
+                if (targetEntity instanceof ScpEntity anomaly && anomaly.getState() == ScpEntity.CONTAINED
+                        && squaredDistanceTo(anomaly) < 3.0 * 3.0) {
+                    dev.scp.tycoon.WorldOps.completeExperiment(world, owner, anomaly, this);
+                    return;
+                }
+            }
             boolean done = false;
             if (escortOf != null && getWorld() instanceof ServerWorld sw) {
                 var t = sw.getEntity(escortOf);
