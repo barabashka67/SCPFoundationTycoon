@@ -114,6 +114,8 @@ public final class Structures {
                     fill(w, o, ax, 1, az + 6, ax + 6, 3, az + 6, bars);
                     fill(w, o, ax, 1, az, ax, 3, az + 6, bars);
                     fill(w, o, ax + 6, 1, az, ax + 6, 3, az + 6, bars);
+                    fill(w, o, ax + 6, 1, az + 2, ax + 6, 2, az + 3, AIR);
+                    fill(w, o, side == 0 ? x1 + 9 : x1 + 13, 1, az + 2, side == 0 ? x1 + 9 : x1 + 13, 2, az + 3, AIR);
                     fill(w, o, ax + 2, 1, az + 2, ax + 4, 1, az + 3, Blocks.WHITE_CARPET.getDefaultState());
                     set(w, o, ax + 1, 1, az + 1, Blocks.BARREL.getDefaultState());
                     set(w, o, ax + 5, 1, az + 1, Blocks.BARREL.getDefaultState());
@@ -358,6 +360,10 @@ public final class Structures {
             fill(w, o, -38, 0, z, -2, 0, z + 2, p.floor);
             fill(w, o, 2, 0, z, 38, 0, z + 2, p.floor);
         }
+        // Дополнительный защищённый коридор от центральной галереи к жилому блоку Класса-D.
+        fill(w, o, -16, 0, -2, -2, 0, 0, p.floor);
+        fill(w, o, -16, 1, -2, -2, 3, -2, p.wall);
+        fill(w, o, -16, 1, 0, -2, 3, 0, p.wall);
         // штаб
         building(w, o, -9, -36, 9, -20, 5, 'S', p);
         set(w, o, 0, 1, -35, ModBlocks.DIRECTOR_CONSOLE.getDefaultState());
