@@ -156,7 +156,7 @@
      </Viewbox>
      <TextBlock Text="SCP: FOUNDATION" FontSize="42" FontWeight="Black" Foreground="#E8EAF0" HorizontalAlignment="Center" TextAlignment="Center"/>
      <TextBlock Text="TYCOON" FontSize="76" FontWeight="Black" Foreground="#E1262C" HorizontalAlignment="Center" Margin="0,-9,0,2"/>
-     <TextBlock Text="СТРОЙ   •   ИССЛЕДУЙ   •   СОДЕРЖИ" FontSize="16" FontWeight="SemiBold" Foreground="#E2E5EB" CharacterSpacing="180" HorizontalAlignment="Center"/>
+     <TextBlock Text="СТРОЙ   •   ИССЛЕДУЙ   •   СОДЕРЖИ" FontSize="16" FontWeight="SemiBold" Foreground="#E2E5EB" HorizontalAlignment="Center"/>
     </StackPanel>
     <Border VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,22,17" Background="#77080B10" BorderBrush="#44505E" BorderThickness="1" CornerRadius="7" Padding="10,7">
      <TextBlock Text="SITE-19  •  SECURE FACILITY" Foreground="#AEB8C7" FontSize="9" FontWeight="Bold"/>
