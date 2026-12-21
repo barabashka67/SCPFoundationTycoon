@@ -186,7 +186,7 @@ public final class WorldOps {
         }
         if (target == null) { d.dclass++; d.log("Процедура отменена: объект содержания недоступен."); return; }
         StaffEntity subject = spawnNpc(w, d, owner, StaffEntity.DCLASS, staging, true, target.getUuid());
-        StaffEntity doctor = spawnNpc(w, d, owner, StaffEntity.SCIENTIST, staging.add(1, 0, 1), true, target.getUuid());
+        StaffEntity doctor = subject == null ? null : spawnNpc(w, d, owner, StaffEntity.SCIENTIST, staging.add(1, 0, 1), true, subject.getUuid());
         for (int i = 0; i < 2; i++) spawnNpc(w, d, owner, StaffEntity.GUARD, staging.add(i * 2 - 1, 0, 2), true, target.getUuid());
         if (subject == null || doctor == null) {
             if (subject != null) subject.discard();
