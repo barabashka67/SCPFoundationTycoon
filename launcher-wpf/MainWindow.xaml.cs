@@ -1,4 +1,4 @@
-using System.Diagnostics;
+using System.Diagnostics;\nusing System.IO;\nusing System.Text.RegularExpressions;\nusing System.Windows;\nusing System.Windows.Input;\n\nusing System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using System.Windows;
@@ -10,6 +10,8 @@ public partial class MainWindow : Window
 {
     private readonly string _gameDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), ".scp-foundation-tycoon");
     private string _nickname = "Director";
+    private CancellationTokenSource? _launchCts;
+    private Process? _gameProcess;
 
     public MainWindow()
     {
@@ -26,6 +28,7 @@ public partial class MainWindow : Window
             catch { }
         }
         NicknameBox.Text = _nickname;
+        RamBox.SelectedIndex = 1;
     }
 
     private void Window_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -44,12 +47,38 @@ public partial class MainWindow : Window
         Directory.CreateDirectory(_gameDir);
         Process.Start(new ProcessStartInfo("explorer.exe", _gameDir) { UseShellExecute = true });
     }
-    private void Prepare_Click(object sender, RoutedEventArgs e)
+    private async void Launch_Click(object sender, RoutedEventArgs e)
     {
-        _nickname = string.IsNullOrWhiteSpace(NicknameBox.Text) ? "Director" : NicknameBox.Text.Trim();
-        var cfg = System.Text.Json.JsonSerializer.Serialize(new { nick = _nickname, version = "1.20.1", loader = "fabric" }, new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
-        File.WriteAllText(Path.Combine(_gameDir, "launcher_config.json"), cfg);
-        StatusText.Text = "Профиль сохранён. Следующий этап миграции — перенос установки Minecraft/Fabric, авторизации и запуска из старого Python-лаунчера.";
-        MessageBox.Show("WPF-интерфейс создан. Игровое ядро запуска ещё переносится — старый лаунчер пока не удалён.", "SCP Foundation Launcher", MessageBoxButton.OK, MessageBoxImage.Information);
+        if (_gameProcess is { HasExited: false }) { MessageBox.Show("Minecraft уже запущен."); return; }
+        try
+        {
+            _launchCts = new CancellationTokenSource();
+            var cfg = new LauncherConfig
+            {
+                Nick = string.IsNullOrWhiteSpace(NicknameBox.Text) ? "Director" : NicknameBox.Text.Trim(),
+                Ram = int.TryParse((RamBox.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Content?.ToString(), out var ram) ? ram * 1024 : 4096,
+                Fullscreen = FullscreenBox.IsChecked == true, GameDir = _gameDir
+            };
+            if (!Regex.IsMatch(cfg.Nick, "^[A-Za-z0-9_]{3,16}$"))
+                throw new InvalidOperationException("Ник должен содержать от 3 до 16 символов: латинские буквы, цифры и _.");
+            Directory.CreateDirectory(_gameDir);
+            await File.WriteAllTextAsync(Path.Combine(_gameDir, "launcher_config.json"), System.Text.Json.JsonSerializer.Serialize(cfg, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+            Progress.Value = 0; StatusText.Text = "Подготовка к первому запуску…";
+            var progress = new Progress<(string Message, int Percent)>(p => { StatusText.Text = p.Message; Progress.Value = p.Percent; });
+            var bootstrapper = new MinecraftBootstrapper(_gameDir, progress);
+            var version = await bootstrapper.PrepareAsync(_launchCts.Token);
+            StatusText.Text = "Запускаю Minecraft…";
+            _gameProcess = await bootstrapper.LaunchAsync(cfg, version, _launchCts.Token);
+            Progress.Value = 100; StatusText.Text = "Minecraft запущен. Окно лаунчера можно свернуть.";
+            _gameProcess.EnableRaisingEvents = true;
+            _gameProcess.Exited += (_, _) => Dispatcher.Invoke(() =>
+            {
+                StatusText.Text = $"Игра завершилась (код {_gameProcess?.ExitCode ?? -1}).";
+                _gameProcess?.Dispose(); _gameProcess = null;
+            });
+        }
+        catch (OperationCanceledException) { StatusText.Text = "Запуск отменён."; }
+        catch (Exception ex) { StatusText.Text = "Не удалось запустить игру."; MessageBox.Show(ex.Message, "Ошибка запуска SCP Foundation", MessageBoxButton.OK, MessageBoxImage.Error); }
+        finally { _launchCts?.Dispose(); _launchCts = null; }
     }
 }

@@ -13,16 +13,16 @@ jobs:
         with: { gradle-version: "8.5" }
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - name: Build WPF launcher preview
-        run: dotnet build launcher-wpf/ScpFoundationLauncher.csproj -c Release
-      - name: Upload WPF launcher preview
-        uses: actions/upload-artifact@v4
-        with:
-          name: SCP-Foundation-Launcher-WPF-preview
-          path: launcher-wpf/bin/Release/net8.0-windows/
       - name: Build mod
         working-directory: mod
         run: gradle build
+      - name: Build WPF launcher
+        run: dotnet publish launcher-wpf/ScpFoundationLauncher.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+      - name: Upload WPF launcher
+        uses: actions/upload-artifact@v4
+        with:
+          name: SCP-Foundation-Launcher-WPF
+          path: launcher-wpf/bin/Release/net8.0-windows/win-x64/publish/
       - name: Prepare launcher bundle
         shell: bash
         run: |
