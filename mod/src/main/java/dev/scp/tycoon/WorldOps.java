@@ -229,8 +229,13 @@ public final class WorldOps {
     }
 
     private static void breachCell(ServerWorld w, FoundationData d, int cell) {
-        if (!d.baseBuilt) return;
-        for (ScpEntity e : w.getEntitiesByClass(ScpEntity.class, baseBox(d), s -> s.getState() == ScpEntity.CONTAINED && s.getCode() == d.cells[cell] - 1)) { e.breach(); return; }
+        if (!d.baseBuilt || cell < 0 || cell >= d.cellSlots() || d.cells[cell] == 0) return;
+        Vec3d center = Structures.cellCenter(baseOrigin(d), cell);
+        Box targetCell = new Box(center.x - 4, center.y - 3, center.z - 4, center.x + 4, center.y + 5, center.z + 4);
+        for (ScpEntity e : w.getEntitiesByClass(ScpEntity.class, targetCell,
+                s -> s.getState() == ScpEntity.CONTAINED && s.getCode() == d.cells[cell] - 1)) {
+            e.breach(); return;
+        }
     }
 
     /** Захват найденной в мире аномалии маяком. Возвращает текст ошибки или null. */
