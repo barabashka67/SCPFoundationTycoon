@@ -31,3 +31,6 @@ GitHub Actions автоматически собирает мод и лаунч�
 
 ## Тестовые команды
 /scp help — список команд. Команды предназначены для тестирования и отладки, а не для обычного прохождения.
+
+## Construction and Class-D residential block
+Sector orders now start a saved, staged construction event: a three-person engineering crew fences off the work zone, raises temporary scaffolding, and completes the building over four visible phases. The sector becomes operational only after handover. The expanded underground Class-D block includes separated sleeping wings, dining, showers, a medical point, surveillance and a supervised exercise yard.

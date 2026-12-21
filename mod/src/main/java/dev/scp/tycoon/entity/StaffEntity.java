@@ -29,6 +29,7 @@ public class StaffEntity extends PathAwareEntity {
     private UUID owner, escortOf;
     private boolean temp;
     private int life;
+    private BlockPos constructionSite;
 
     public StaffEntity(EntityType<? extends PathAwareEntity> type, World world) {
         super(type, world);
@@ -49,6 +50,8 @@ public class StaffEntity extends PathAwareEntity {
     public UUID getOwner() { return owner; }
     public void beginEscort(UUID target) { this.escortOf = target; this.temp = true; this.life = 0; }
     public void cancelEscort() { this.escortOf = null; this.temp = false; this.life = 0; }
+    public void assignConstruction(BlockPos site) { this.constructionSite = site.toImmutable(); this.temp = true; this.life = 0; }
+    public boolean isConstructionWorker() { return constructionSite != null; }
 
     public void setup(int role, UUID owner, BlockPos home, boolean temp, UUID escortOf) {
         dataTracker.set(ROLE, role); this.owner = owner; this.temp = temp; this.escortOf = escortOf;
@@ -67,11 +70,12 @@ public class StaffEntity extends PathAwareEntity {
         goalSelector.add(2, new MeleeAttackGoal(this, 1.2, false) {
             @Override public boolean canStart() { return (getRole() == GUARD || getRole() == MTF) && super.canStart(); }
         });
-        goalSelector.add(3, new Escort(this));
-        goalSelector.add(4, new JobRoutine(this));
-        goalSelector.add(5, new WanderAroundFarGoal(this, 0.7));
-        goalSelector.add(6, new LookAtEntityGoal(this, PlayerEntity.class, 8f));
-        goalSelector.add(7, new LookAroundGoal(this));
+        goalSelector.add(3, new BuilderGoal(this));
+        goalSelector.add(4, new Escort(this));
+        goalSelector.add(5, new JobRoutine(this));
+        goalSelector.add(6, new WanderAroundFarGoal(this, 0.7));
+        goalSelector.add(7, new LookAtEntityGoal(this, PlayerEntity.class, 8f));
+        goalSelector.add(8, new LookAroundGoal(this));
         targetSelector.add(1, new ActiveTargetGoal<>(this, ScpEntity.class, 10, false, false,
                 e -> e instanceof ScpEntity s && s.isBreached() && (getRole() == GUARD || getRole() == MTF)));
     }
@@ -113,6 +117,14 @@ public class StaffEntity extends PathAwareEntity {
         }
     }
 
+    static class BuilderGoal extends Goal {
+        private final StaffEntity e;
+        BuilderGoal(StaffEntity e) { this.e = e; setControls(EnumSet.of(Control.MOVE)); }
+        @Override public boolean canStart() { return e.constructionSite != null && e.isAlive(); }
+        @Override public boolean shouldContinue() { return e.constructionSite != null && e.isAlive(); }
+        @Override public void tick() { if (e.age % 20 == 0 && e.constructionSite != null) e.getNavigation().startMovingTo(e.constructionSite.getX() + 0.5, e.constructionSite.getY(), e.constructionSite.getZ() + 0.5, 0.9); }
+    }
+
     static class Escort extends Goal {
         final StaffEntity e;
         Escort(StaffEntity e) { this.e = e; setControls(EnumSet.of(Control.MOVE)); }
@@ -140,6 +152,7 @@ public class StaffEntity extends PathAwareEntity {
                     return;
                 }
             }
+            if (constructionSite != null) { if (life > 6000) discard(); return; }
             boolean done = false;
             if (escortOf != null && getWorld() instanceof ServerWorld sw) {
                 var t = sw.getEntity(escortOf);
@@ -182,6 +195,7 @@ public class StaffEntity extends PathAwareEntity {
     public void writeCustomDataToNbt(NbtCompound n) {
         super.writeCustomDataToNbt(n);
         n.putInt("role", getRole()); n.putBoolean("temp", temp);
+        if (constructionSite != null) { n.putInt("buildX", constructionSite.getX()); n.putInt("buildY", constructionSite.getY()); n.putInt("buildZ", constructionSite.getZ()); }
         if (owner != null) n.putUuid("owner", owner);
         if (escortOf != null) n.putUuid("escort", escortOf);
         BlockPos h = getPositionTarget(); n.putInt("hx", h.getX()); n.putInt("hy", h.getY()); n.putInt("hz", h.getZ());
@@ -193,6 +207,7 @@ public class StaffEntity extends PathAwareEntity {
         dataTracker.set(ROLE, n.getInt("role")); temp = n.getBoolean("temp");
         owner = n.containsUuid("owner") ? n.getUuid("owner") : null;
         escortOf = n.containsUuid("escort") ? n.getUuid("escort") : null;
+        constructionSite = n.contains("buildX") ? new BlockPos(n.getInt("buildX"), n.getInt("buildY"), n.getInt("buildZ")) : null;
         if (n.contains("hx")) setPositionTarget(new BlockPos(n.getInt("hx"), n.getInt("hy"), n.getInt("hz")), 38);
     }
 }

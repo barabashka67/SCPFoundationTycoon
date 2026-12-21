@@ -72,8 +72,9 @@ public class ConsoleScreen extends Screen {
                 for (int i = 0; i < Structures.SECS.length; i++) {
                     Structures.Sec s = Structures.SECS[i];
                     boolean fr = (i == 0 && (d.starter & 2) == 0) || (i == 2 && (d.starter & 4) == 0);
-                    String lab = d.has(i) ? "✓ " + s.name : s.name + "  " + (fr ? "FREE" : k(s.cost)) + " ур." + s.tier;
-                    Item it = new Item(lab, s.desc, 8, i); it.enabled = !d.has(i); items.add(it);
+                    String lab = d.has(i) ? "✓ " + s.name : d.isBuilding(i) ? "СТРОИТСЯ " + d.constructionPercent() + "% — " + s.name : s.name + "  " + (fr ? "FREE" : k(s.cost)) + " ур." + s.tier;
+                    String desc = d.isBuilding(i) ? "Строители огородили площадку и возводят объект. Прогресс: " + d.constructionPercent() + "%. " + s.desc : s.desc;
+                    Item it = new Item(lab, desc, 8, i); it.enabled = !d.has(i) && d.constructionSector < 0; items.add(it);
                 }
                 items.add(new Item("Стены выше  " + k(80_000L * (d.wallLevel + 1)), "Увеличивает высоту периметра (макс. 3 уровня).", 12, 0));
                 String[] st = {"Индустриальный", "Тёмный", "Лабораторный", "Красный"};

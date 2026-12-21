@@ -24,7 +24,8 @@ public class FoundationData {
     public boolean lockdown, powerFailure;
     public boolean welcomed, baseBuilt;
     public int starter;            // бит = бесплатный стартовый шаг уже использован
-    public int sectors;            // битовая маска построенных секторов
+    public int sectors;            // битовая маска завершённых секторов
+    public int constructionSector = -1, constructionTicks;
     public int style, wallLevel;
     public int baseX, baseY, baseZ;
     public int[] cells = new int[MAX_CELLS]; // 0 = пусто, иначе код SCP + 1
@@ -36,6 +37,8 @@ public class FoundationData {
     // ---------- производные величины ----------
     public int staff() { return scientists + engineers; }
     public boolean has(int sector) { return (sectors & (1 << sector)) != 0; }
+    public boolean isBuilding(int sector) { return constructionSector == sector; }
+    public int constructionPercent() { return constructionSector < 0 ? 0 : Math.min(100, constructionTicks * 100 / 1200); }
     public int contSectors() { return (has(2) ? 1 : 0) + (has(3) ? 1 : 0) + (has(4) ? 1 : 0); }
     public int cellSlots() { return contSectors() * 6; }
     public int anomalies() { int n = 0; for (int c : cells) if (c != 0) n++; return n; }
@@ -146,11 +149,13 @@ public class FoundationData {
         if (idx < 0 || idx >= Structures.SECS.length) return;
         Structures.Sec s = Structures.SECS[idx];
         if (has(idx)) { log("«" + s.name + "» уже построен."); return; }
+        if (constructionSector >= 0) { log("Сначала завершите текущее строительство: " + Structures.SECS[constructionSector].name + " (" + constructionPercent() + "%)."); return; }
         if (level < s.tier) { log("«" + s.name + "» требует уровень Фонда " + s.tier + "."); return; }
         boolean fr = (idx == 0 && free(1)) || (idx == 2 && free(2));
         if (!fr && !pay(s.cost)) return;
-        sectors |= 1 << idx; pending.add(new int[]{OP_BUILD, idx, 0});
-        log("Строительство завершено: " + s.name + (fr ? " (бесплатно)" : ""));
+        constructionSector = idx; constructionTicks = 0;
+        pending.add(new int[]{OP_BUILD, idx, 0});
+        log("СТРОЙПЛОЩАДКА ОТКРЫТА: " + s.name + ". Прибыла бригада, территория ограждена. " + (fr ? "Стартовый проект без оплаты." : "Материалы закуплены."));
     }
 
     private void setStyle(int st) {
@@ -336,6 +341,7 @@ public class FoundationData {
         n.putInt("breaches", breaches); n.putInt("dclassDead", dclassDead); n.putBoolean("welcomed", welcomed);
         n.putInt("powerLevel", powerLevel); n.putInt("alarmTicks", alarmTicks); n.putInt("incident", incident); n.putInt("mtfCooldown", mtfCooldown); n.putBoolean("lockdown", lockdown); n.putBoolean("powerFailure", powerFailure);
         n.putBoolean("baseBuilt", baseBuilt); n.putInt("starter", starter); n.putInt("sectors", sectors);
+        n.putInt("constructionSector", constructionSector); n.putInt("constructionTicks", constructionTicks);
         n.putInt("style", style); n.putInt("wallLevel", wallLevel);
         n.putInt("bx", baseX); n.putInt("by", baseY); n.putInt("bz", baseZ);
         n.putIntArray("cells", cells);
@@ -356,6 +362,9 @@ public class FoundationData {
         d.breaches = n.getInt("breaches"); d.dclassDead = n.getInt("dclassDead"); d.welcomed = n.getBoolean("welcomed");
         d.powerLevel = Math.max(1, Math.min(5, n.contains("powerLevel") ? n.getInt("powerLevel") : 1)); d.alarmTicks = n.getInt("alarmTicks"); d.incident = n.contains("incident") ? Math.max(0, Math.min(2, n.getInt("incident"))) : 0; d.mtfCooldown = n.getInt("mtfCooldown"); d.lockdown = n.getBoolean("lockdown"); d.powerFailure = n.getBoolean("powerFailure");
         d.baseBuilt = n.getBoolean("baseBuilt"); d.starter = n.getInt("starter"); d.sectors = n.getInt("sectors");
+        d.constructionSector = n.contains("constructionSector") ? n.getInt("constructionSector") : -1;
+        if (d.constructionSector < -1 || d.constructionSector >= Structures.SECS.length) d.constructionSector = -1;
+        d.constructionTicks = Math.max(0, Math.min(1200, n.getInt("constructionTicks")));
         d.style = n.getInt("style"); d.wallLevel = n.getInt("wallLevel");
         d.baseX = n.getInt("bx"); d.baseY = n.getInt("by"); d.baseZ = n.getInt("bz");
         int[] c = n.getIntArray("cells"); System.arraycopy(c, 0, d.cells, 0, Math.min(c.length, MAX_CELLS));

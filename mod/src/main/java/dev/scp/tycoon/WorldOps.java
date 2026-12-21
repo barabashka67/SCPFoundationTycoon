@@ -77,6 +77,50 @@ public final class WorldOps {
         Structures.lockdown(w, o, d.lockdown);
     }
 
+    /** Запускает строительную бригаду и закрывает периметр участка. */
+    private static void startConstruction(ServerWorld w, FoundationData d, int sector) {
+        BlockPos o = baseOrigin(d);
+        Structures.constructionSite(w, o, sector, 0);
+        Structures.Sec sec = Structures.SECS[sector];
+        BlockPos work = o.add(sec.ox + sec.w / 2, 1, sec.oz + sec.d / 2);
+        for (int i = 0; i < 3; i++) {
+            StaffEntity builder = spawnNpc(w, d, null, StaffEntity.ENGINEER,
+                    new Vec3d(work.getX() + i - 1 + 0.5, work.getY(), work.getZ() + 0.5), true, null);
+            if (builder != null) builder.assignConstruction(work);
+        }
+        w.spawnParticles(ParticleTypes.CLOUD, work.getX() + 0.5, work.getY() + 1, work.getZ() + 0.5, 24, 2, 0.4, 2, 0.02);
+    }
+
+    /** Строительство сохраняется в NBT и завершается после четырёх этапов. */
+    public static void tickConstruction(ServerPlayerEntity p, FoundationData d) {
+        if (!d.baseBuilt || d.constructionSector < 0) return;
+        ServerWorld w = p.getServerWorld(); BlockPos o = baseOrigin(d);
+        if (!w.isChunkLoaded(o)) return;
+        int sector = d.constructionSector;
+        d.constructionTicks = Math.min(1200, d.constructionTicks + 20);
+        int stage = Math.min(4, d.constructionTicks / 300);
+        if (d.constructionTicks % 300 == 0) {
+            Structures.constructionSite(w, o, sector, stage);
+            Structures.Sec sec = Structures.SECS[sector];
+            BlockPos work = o.add(sec.ox + sec.w / 2, 1, sec.oz + sec.d / 2);
+            w.spawnParticles(ParticleTypes.HAPPY_VILLAGER, work.getX() + 0.5, work.getY() + 1, work.getZ() + 0.5, 12, 1.5, 0.5, 1.5, 0.02);
+            d.log("СТРОИТЕЛЬСТВО: " + Structures.SECS[sector].name + " — этап " + stage + "/4 (" + d.constructionPercent() + "%).");
+        }
+        if (d.constructionTicks >= 1200) {
+            Structures.clearConstructionSite(w, o, sector);
+            Structures.buildSector(w, o, sector, d.style);
+            d.sectors |= 1 << sector;
+            Structures.Sec sec = Structures.SECS[sector];
+            Box area = new Box(o.getX() + sec.ox - 3, o.getY(), o.getZ() + sec.oz - 3,
+                    o.getX() + sec.ox + sec.w + 3, o.getY() + 16, o.getZ() + sec.oz + sec.d + 3);
+            for (StaffEntity e : w.getEntitiesByClass(StaffEntity.class, area, StaffEntity::isConstructionWorker)) e.discard();
+            d.log("ОБЪЕКТ СДАН: " + sec.name + ". Ограждение снято, сектор открыт для персонала.");
+            d.constructionSector = -1; d.constructionTicks = 0;
+            w.spawnParticles(ParticleTypes.TOTEM_OF_UNDYING, o.getX() + sec.ox + sec.w / 2.0,
+                    o.getY() + 2, o.getZ() + sec.oz + sec.d / 2.0, 36, 2, 1, 2, 0.1);
+        }
+    }
+
     // ---------- выполнение очереди ----------
     public static void run(ServerPlayerEntity p, FoundationData d) {
         ServerWorld w = p.getServerWorld();
@@ -84,7 +128,7 @@ public final class WorldOps {
         for (int[] op : ops) {
             switch (op[0]) {
                 case FoundationData.OP_HELI -> callHelicopter(w, d, p.getUuid(), op[1]);
-                case FoundationData.OP_BUILD -> { if (d.baseBuilt) { Structures.buildSector(w, baseOrigin(d), op[1], d.style); } }
+                case FoundationData.OP_BUILD -> { if (d.baseBuilt && d.constructionSector == op[1]) startConstruction(w, d, op[1]); }
                 case FoundationData.OP_SCP -> spawnDelivery(w, d, p.getUuid(), op[1], op[2]);
                 case FoundationData.OP_NPC -> spawnNpcs(w, d, p.getUuid(), op[1], op[2]);
                 case FoundationData.OP_REMOVE_NPC -> removeNpcs(w, d, op[1], op[2]);

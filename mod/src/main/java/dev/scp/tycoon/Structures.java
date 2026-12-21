@@ -20,7 +20,7 @@ public final class Structures {
     }
 
     public static final Sec[] SECS = {
-        new Sec("Блок Класса-D", -38, -12, 17, 17, 'E', 1, 60_000, "Тюрьма для Класса-D. Лимит заключённых растёт."),
+        new Sec("Блок Класса-D", -38, -12, 23, 23, 'E', 1, 60_000, "Большой жилой блок: камеры, столовая, душевые, медпункт, прогулочная зона и пост охраны."),
         new Sec("Исследовательский", 21, -12, 17, 17, 'W', 2, 150_000, "+25% очков исследований и денег с опытов."),
         new Sec("Содержание I", -38, 14, 19, 15, 'E', 1, 120_000, "6 камер для аномалий."),
         new Sec("Содержание II", -9, 14, 19, 15, 'W', 3, 400_000, "Ещё 6 камер."),
@@ -105,9 +105,37 @@ public final class Structures {
         building(w, o, x1, z1, x2, z2, 5, s.door, p);
         switch (idx) {
             case 0 -> {
-                for (int x = x1 + 4; x < x2; x += 4) { fill(w, o, x, 1, z1 + 1, x, 3, z1 + 5, bars); fill(w, o, x, 1, z2 - 5, x, 3, z2 - 1, bars); }
-                fill(w, o, x1 + 1, 1, z1 + 5, x2 - 1, 3, z1 + 5, bars); fill(w, o, x1 + 1, 1, z2 - 5, x2 - 1, 3, z2 - 5, bars);
-                for (int x = x1 + 2; x < x2; x += 4) { set(w, o, x, 1, z1 + 2, Blocks.GRAY_CARPET.getDefaultState()); set(w, o, x, 1, z2 - 2, Blocks.GRAY_CARPET.getDefaultState()); }
+                fill(w, o, x1 + 10, 1, z1 + 1, x1 + 12, 3, z2 - 1, p.floor);
+                fill(w, o, x1 + 9, 1, z1 + 1, x1 + 9, 3, z2 - 1, bars);
+                fill(w, o, x1 + 13, 1, z1 + 1, x1 + 13, 3, z2 - 1, bars);
+                for (int side = 0; side < 2; side++) for (int row = 0; row < 2; row++) {
+                    int ax = side == 0 ? x1 + 1 : x1 + 15, az = z1 + 2 + row * 9;
+                    fill(w, o, ax, 1, az, ax + 6, 1, az + 6, Blocks.GRAY_CONCRETE.getDefaultState());
+                    fill(w, o, ax, 1, az + 6, ax + 6, 3, az + 6, bars);
+                    fill(w, o, ax, 1, az, ax, 3, az + 6, bars);
+                    fill(w, o, ax + 6, 1, az, ax + 6, 3, az + 6, bars);
+                    fill(w, o, ax + 2, 1, az + 2, ax + 4, 1, az + 3, Blocks.WHITE_CARPET.getDefaultState());
+                    set(w, o, ax + 1, 1, az + 1, Blocks.BARREL.getDefaultState());
+                    set(w, o, ax + 5, 1, az + 1, Blocks.BARREL.getDefaultState());
+                }
+                fill(w, o, x1 + 3, 1, z1 + 1, x1 + 8, 1, z1 + 4, Blocks.SMOOTH_STONE.getDefaultState());
+                for (int x = x1 + 3; x <= x1 + 8; x += 2) set(w, o, x, 1, z1 + 2, Blocks.BARREL.getDefaultState());
+                set(w, o, x2 - 2, 1, z1 + 2, Blocks.SMOKER.getDefaultState());
+                set(w, o, x2 - 3, 1, z1 + 2, Blocks.CAULDRON.getDefaultState());
+                for (int x = x1 + 3; x <= x1 + 7; x += 2) {
+                    set(w, o, x, 1, z2 - 4, Blocks.CAULDRON.getDefaultState());
+                    set(w, o, x, 2, z2 - 4, Blocks.IRON_TRAPDOOR.getDefaultState());
+                }
+                fill(w, o, x1 + 2, 1, z2 - 2, x1 + 8, 2, z2 - 2, Blocks.GLASS.getDefaultState());
+                set(w, o, x2 - 3, 1, z2 - 3, Blocks.BREWING_STAND.getDefaultState());
+                set(w, o, x2 - 2, 1, z2 - 3, Blocks.WHITE_WOOL.getDefaultState());
+                set(w, o, x1 + 11, 1, z1 + 2, ModBlocks.SECURITY_CAMERA.getDefaultState());
+                set(w, o, x1 + 11, 1, z2 - 2, ModBlocks.RESEARCH_TERMINAL.getDefaultState());
+                fill(w, o, x1 + 10, 4, z1 + 1, x1 + 12, 4, z1 + 1, Blocks.GLASS.getDefaultState());
+                fill(w, o, x1 + 2, 0, z1 + 18, x2 - 2, 0, z2 - 2, Blocks.MOSS_BLOCK.getDefaultState());
+                fill(w, o, x1 + 2, 1, z1 + 18, x2 - 2, 1, z1 + 18, Blocks.IRON_BARS.getDefaultState());
+                for (int x = x1 + 3; x < x2 - 2; x += 4) set(w, o, x, 1, z2 - 4, Blocks.STONE_BRICK_STAIRS.getDefaultState());
+                set(w, o, x1 + 11, 1, z2 - 3, Blocks.LANTERN.getDefaultState());
             }
             case 1 -> {
                 for (int x = x1 + 3; x < x2 - 1; x += 3) set(w, o, x, 1, z1 + 1, ModBlocks.RESEARCH_TERMINAL.getDefaultState());
@@ -221,6 +249,32 @@ public final class Structures {
         // Красный аварийный маяк над главным узлом.
         BlockState alarm = active ? Blocks.REDSTONE_LAMP.getDefaultState() : AIR;
         fill(w, o, -1, 5, -35, 1, 5, -35, alarm);
+    }
+
+    /** Временная ограждённая стройплощадка с визуальными этапами работ. */
+    public static void constructionSite(ServerWorld w, BlockPos o, int idx, int stage) {
+        Sec s = SECS[idx]; int x1 = s.ox, z1 = s.oz, x2 = s.ox + s.w - 1, z2 = s.oz + s.d - 1;
+        BlockState fence = Blocks.IRON_BARS.getDefaultState();
+        fill(w, o, x1 - 1, 1, z1 - 1, x2 + 1, 2, z1 - 1, fence);
+        fill(w, o, x1 - 1, 1, z2 + 1, x2 + 1, 2, z2 + 1, fence);
+        fill(w, o, x1 - 1, 1, z1, x1 - 1, 2, z2, fence);
+        fill(w, o, x2 + 1, 1, z1, x2 + 1, 2, z2, fence);
+        int gateX = (x1 + x2) / 2;
+        fill(w, o, gateX - 1, 1, z2 + 1, gateX + 1, 2, z2 + 1, AIR);
+        BlockState scaffold = Blocks.SCAFFOLDING.getDefaultState();
+        int h = Math.min(5, 1 + stage);
+        for (int x : new int[]{x1 + 1, x2 - 1}) for (int z : new int[]{z1 + 1, z2 - 1})
+            fill(w, o, x, 1, z, x, h, z, scaffold);
+        if (stage >= 2) fill(w, o, x1 + 2, 0, z1 + 2, x2 - 2, 0, z2 - 2, Blocks.COBBLESTONE.getDefaultState());
+        if (stage >= 3) fill(w, o, x1 + 1, 5, z1 + 1, x2 - 1, 5, z2 - 1, scaffold);
+    }
+
+    public static void clearConstructionSite(ServerWorld w, BlockPos o, int idx) {
+        Sec s = SECS[idx]; int x1 = s.ox, z1 = s.oz, x2 = s.ox + s.w - 1, z2 = s.oz + s.d - 1;
+        fill(w, o, x1 - 1, 1, z1 - 1, x2 + 1, 2, z1 - 1, AIR);
+        fill(w, o, x1 - 1, 1, z2 + 1, x2 + 1, 2, z2 + 1, AIR);
+        fill(w, o, x1 - 1, 1, z1, x1 - 1, 2, z2, AIR);
+        fill(w, o, x2 + 1, 1, z1, x2 + 1, 2, z2, AIR);
     }
 
     /** Управляет обеими створками шлюза конкретной камеры. */
