@@ -154,9 +154,16 @@ public class StaffEntity extends PathAwareEntity {
     @Override
     public void onDeath(DamageSource source) {
         super.onDeath(source);
-        if (!getWorld().isClient && !temp && owner != null && getWorld() instanceof ServerWorld sw) {
+        if (!getWorld().isClient && owner != null && getWorld() instanceof ServerWorld sw) {
             FoundationState st = FoundationState.get(sw.getServer());
             FoundationData d = st.of(owner);
+            if (temp && getRole() == DCLASS) {
+                d.dclassDead++;
+                d.log("ПРОЦЕДУРА ПРЕРВАНА: испытуемый Класса-D погиб по пути к камере.");
+                st.markDirty();
+                return;
+            }
+            if (temp) return;
             switch (getRole()) {
                 case SCIENTIST -> d.scientists = Math.max(0, d.scientists - 1);
                 case ENGINEER -> d.engineers = Math.max(0, d.engineers - 1);
