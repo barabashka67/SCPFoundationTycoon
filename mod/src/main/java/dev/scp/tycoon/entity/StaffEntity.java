@@ -95,8 +95,9 @@ public class StaffEntity extends PathAwareEntity {
             if (!(e.getWorld() instanceof ServerWorld) || e.age < nextMove) return;
             BlockPos home = e.getPositionTarget();
             int role = e.getRole();
-            if (role == SCIENTIST) destination = home.add(29, 1, -4);       // исследовательский сектор
-            else if (role == ENGINEER) destination = home.add(-12, 1, -6);  // энергостанция
+            FoundationData data = e.owner == null ? null : FoundationState.get(((ServerWorld)e.getWorld()).getServer()).of(e.owner);
+            if (role == SCIENTIST) destination = data != null && data.has(1) ? home.add(29, 1, -4) : home.add(0, 1, -10);
+            else if (role == ENGINEER) destination = data != null && data.has(7) ? home.add(-12, 1, -6) : home.add(0, 1, -10);
             else if (role == GUARD || role == MTF) {
                 int x = e.getRandom().nextInt(61) - 30;
                 int z = e.getRandom().nextInt(61) - 30;
