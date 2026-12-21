@@ -209,6 +209,9 @@ public sealed class MinecraftBootstrapper
         args.Add("--userType"); args.Add("legacy");
         args.Add("--versionType"); args.Add("SCP Foundation Launcher");
         args.Add("--userProperties"); args.Add("{}");
+        args.Add("--clientId"); args.Add("00000000-0000-0000-0000-000000000000");
+        args.Add("--xuid"); args.Add("0");
+        if (cfg.Fullscreen) args.Add("--fullscreen");
         args.Add("--width"); args.Add(cfg.Width.ToString());
         args.Add("--height"); args.Add(cfg.Height.ToString());
         var start = new ProcessStartInfo(java) { WorkingDirectory = _root, UseShellExecute = false };
@@ -251,7 +254,17 @@ public sealed class MinecraftBootstrapper
             if (rule.TryGetProperty("os", out var os))
             {
                 if (os.TryGetProperty("name", out var name) && name.GetString() != "windows") continue;
-                if (os.TryGetProperty("arch", out var arch) && arch.GetString() is { } archName && !System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture.ToString().Equals(archName, StringComparison.OrdinalIgnoreCase)) continue;
+                if (os.TryGetProperty("arch", out var arch) && arch.GetString() is { } archName)
+                {
+                    var currentArch = System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture switch
+                    {
+                        System.Runtime.InteropServices.Architecture.X64 => "x86_64",
+                        System.Runtime.InteropServices.Architecture.X86 => "x86",
+                        System.Runtime.InteropServices.Architecture.Arm64 => "aarch64",
+                        _ => "unknown"
+                    };
+                    if (!currentArch.Equals(archName, StringComparison.OrdinalIgnoreCase)) continue;
+                }
             }
             var action = rule.GetProperty("action").GetString();
             allowed = action == "allow";
