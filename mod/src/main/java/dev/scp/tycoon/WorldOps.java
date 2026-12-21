@@ -91,6 +91,7 @@ public final class WorldOps {
                 case FoundationData.OP_REBUILD -> { if (d.baseBuilt) rebuildAll(w, d); }
                 case FoundationData.OP_ITEM -> p.getInventory().offerOrDrop(new ItemStack(op[1] == 0 ? ModBlocks.BEACON : ModBlocks.SECURITY_CAMERA.asItem(), op[2]));
                 case FoundationData.OP_EXPERIMENT -> startExperiment(w, d, p.getUuid(), op[1], op[2]);
+                case FoundationData.OP_CELL_DOOR -> { if (d.baseBuilt) Structures.cellDoors(w, baseOrigin(d), op[1], op[2] == 1); }
                 default -> { }
             }
         }
