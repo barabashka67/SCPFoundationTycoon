@@ -198,14 +198,17 @@ public sealed class MinecraftBootstrapper
         var vanillaJson = Path.Combine(_root, "versions", McVersion, McVersion + ".json");
         using var vanillaDoc = JsonDocument.Parse(await File.ReadAllTextAsync(vanillaJson, ct));
         var meta = fabricDoc.RootElement;
-        var java = Path.Combine(_root, "runtime", "java-17", "bin", "javaw.exe");
+        var java = Path.Combine(_root, "runtime", "java-17", "bin", "java.exe");
+        if (!File.Exists(java)) throw new FileNotFoundException("Не найдена встроенная Java 17: " + java);
         var cp = new List<string>();
         AddClasspath(vanillaDoc.RootElement, cp);
         AddClasspath(meta, cp);
         cp.Add(Path.Combine(_root, "versions", McVersion, McVersion + ".jar"));
         var mainClass = meta.GetProperty("mainClass").GetString()!;
         var assetsId = vanillaDoc.RootElement.GetProperty("assetIndex").GetProperty("id").GetString()!;
-        var args = new List<string> { "-Xms1G", $"-Xmx{Math.Clamp(cfg.Ram, 2, 16)}G", "-Djava.library.path=" + Path.Combine(_root, "natives"), "-cp", string.Join(Path.PathSeparator, cp), mainClass };
+        // LauncherConfig.Ram is stored in megabytes (e.g. 4096), not gigabytes.
+        var ramMb = Math.Clamp(cfg.Ram, 2048, 16384);
+        var args = new List<string> { "-Xms1G", $"-Xmx{ramMb}M", "-Dfile.encoding=UTF-8", "-Djava.library.path=" + Path.Combine(_root, "natives"), "-cp", string.Join(Path.PathSeparator, cp), mainClass };
         args.Add("--username"); args.Add(SafeName(cfg.Nick));
         args.Add("--version"); args.Add(versionId);
         args.Add("--gameDir"); args.Add(_root);
@@ -221,9 +224,31 @@ public sealed class MinecraftBootstrapper
         if (cfg.Fullscreen) args.Add("--fullscreen");
         args.Add("--width"); args.Add(cfg.Width.ToString());
         args.Add("--height"); args.Add(cfg.Height.ToString());
-        var start = new ProcessStartInfo(java) { WorkingDirectory = _root, UseShellExecute = false };
+        var logPath = Path.Combine(_root, "minecraft-launch.log");
+        await File.AppendAllTextAsync(logPath, $"\n===== Запуск {DateTimeOffset.Now:yyyy-MM-dd HH:mm:ss zzz} =====\nJava: {java}\nПрофиль: {cfg.Nick}\nПамять: {ramMb} MB\nВерсия: {versionId}\n", ct);
+        var start = new ProcessStartInfo(java)
+        {
+            WorkingDirectory = _root,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            StandardOutputEncoding = System.Text.Encoding.UTF8,
+            StandardErrorEncoding = System.Text.Encoding.UTF8
+        };
         foreach (var arg in args) start.ArgumentList.Add(arg);
-        var process = Process.Start(start) ?? throw new InvalidOperationException("Не удалось запустить Java.");
+        var process = new Process { StartInfo = start, EnableRaisingEvents = true };
+        var logLock = new object();
+        void WriteLog(string? line)
+        {
+            if (line is null) return;
+            lock (logLock) File.AppendAllText(logPath, $"[{DateTimeOffset.Now:HH:mm:ss}] {line}{Environment.NewLine}");
+        }
+        process.OutputDataReceived += (_, e) => WriteLog(e.Data);
+        process.ErrorDataReceived += (_, e) => WriteLog(e.Data is null ? null : "[stderr] " + e.Data);
+        if (!process.Start()) throw new InvalidOperationException("Не удалось запустить Java.");
+        process.BeginOutputReadLine();
+        process.BeginErrorReadLine();
         return process;
     }
 

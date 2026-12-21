@@ -76,7 +76,10 @@ public partial class MainWindow : Window
             _gameProcess.EnableRaisingEvents = true;
             _gameProcess.Exited += (_, _) => Dispatcher.Invoke(() =>
             {
-                StatusText.Text = $"Игра завершилась (код {_gameProcess?.ExitCode ?? -1}).";
+                var exitCode = _gameProcess?.ExitCode ?? -1;
+                StatusText.Text = exitCode == 0
+                    ? "Minecraft закрыт. Журнал: minecraft-launch.log"
+                    : $"Minecraft завершился с ошибкой (код {exitCode}). Журнал: {Path.Combine(_gameDir, "minecraft-launch.log")}";
                 _gameProcess?.Dispose(); _gameProcess = null;
             });
         }
