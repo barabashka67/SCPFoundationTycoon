@@ -235,6 +235,7 @@ public class ScpEntity extends PathAwareEntity {
             return;
         }
         int st = getState();
+        runAnomalyBehavior(st);
         if ((st == ARRIVING || st == WILD) && age % 20 == 0)
             addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING, 40, 0, false, false));
         if (st == CONTAINED && hasCell) {
@@ -245,6 +246,45 @@ public class ScpEntity extends PathAwareEntity {
             }
         }
         if (st == BREACHED && hasCell && age % 200 == 0 && squaredDistanceTo(cx, cy, cz) > 90 * 90) recontain();
+    }
+
+    /**
+     * Индивидуальные способности встроенных аномалий.
+     * Эффекты серверные и ограничены радиусом/частотой, чтобы не нагружать каждый тик.
+     */
+    private void runAnomalyBehavior(int state) {
+        if (!(getWorld() instanceof ServerWorld world)) return;
+        boolean active = state == WILD || state == BREACHED;
+        if (base() == Scp.S682 && state != CONTAINED && age % 100 == 0 && getHealth() < getMaxHealth())
+            heal(2.0f);
+        if (age % 40 != 0) return;
+        if (base() == Scp.S999) {
+            for (PlayerEntity p : world.getEntitiesByClass(PlayerEntity.class, getBoundingBox().expand(6),
+                    e -> e.isAlive() && !e.isSpectator())) {
+                p.addStatusEffect(new StatusEffectInstance(StatusEffects.REGENERATION, 100, 0, true, true));
+                p.addStatusEffect(new StatusEffectInstance(StatusEffects.ABSORPTION, 100, 0, true, true));
+            }
+        } else if (base() == Scp.S131) {
+            for (PlayerEntity p : world.getEntitiesByClass(PlayerEntity.class, getBoundingBox().expand(10),
+                    e -> e.isAlive() && !e.isSpectator()))
+                p.addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING, 80, 0, true, false));
+        } else if (active && base() == Scp.S049) {
+            for (PlayerEntity p : world.getEntitiesByClass(PlayerEntity.class, getBoundingBox().expand(3),
+                    e -> e.isAlive() && !e.isCreative() && !e.isSpectator()))
+                p.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS, 80, 0, true, true));
+        } else if (active && base() == Scp.S035) {
+            for (PlayerEntity p : world.getEntitiesByClass(PlayerEntity.class, getBoundingBox().expand(5),
+                    e -> e.isAlive() && !e.isCreative() && !e.isSpectator()))
+                p.addStatusEffect(new StatusEffectInstance(StatusEffects.NAUSEA, 80, 0, true, true));
+        } else if (active && base() == Scp.S939) {
+            for (PlayerEntity p : world.getEntitiesByClass(PlayerEntity.class, getBoundingBox().expand(4),
+                    e -> e.isAlive() && !e.isCreative() && !e.isSpectator()))
+                p.addStatusEffect(new StatusEffectInstance(StatusEffects.BLINDNESS, 40, 0, true, true));
+        } else if (active && base() == Scp.S106) {
+            for (PlayerEntity p : world.getEntitiesByClass(PlayerEntity.class, getBoundingBox().expand(4),
+                    e -> e.isAlive() && !e.isCreative() && !e.isSpectator()))
+                p.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 80, 1, true, true));
+        }
     }
 
     @Override
