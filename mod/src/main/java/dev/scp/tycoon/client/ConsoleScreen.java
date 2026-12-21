@@ -20,7 +20,7 @@ import java.util.Locale;
 
 /** Меню Фонда: всё управление кнопками, без команд. */
 public class ConsoleScreen extends Screen {
-    private static final String[] TABS = {"Обзор", "Персонал", "Постройки", "Содержание", "Лаборатория", "Исследования", "Совет О5", "Журнал"};
+    private static final String[] TABS = {"Обзор", "Персонал", "Постройки", "Содержание", "Лаборатория", "Исследования", "Совет О5", "Журнал", "Мониторинг камер"};
     private static final int W = 440, H = 280, PER_PAGE = 6;
     private static int labBase = 0, labCls = 0, labScale = 100;
     private static String labName = "";
@@ -88,6 +88,15 @@ public class ConsoleScreen extends Screen {
                 }
             }
             case 4 -> initLab(d);
+            case 8 -> {
+                for (int cell = 0; cell < d.cellSlots(); cell++) {
+                    if (d.cells[cell] == 0) continue;
+                    String name = d.nameOf(d.cells[cell] - 1);
+                    items.add(new Item("Камера " + (cell + 1) + ": начать опыт", name + " — врач и Класс-D отправятся через гермошлюз. Результат после прибытия.", 18, cell));
+                    items.add(new Item(d.cellOpen[cell] ? "Закрыть гермошлюз " + (cell + 1) : "Открыть гермошлюз " + (cell + 1), "Дистанционное управление двумя гермодверями камеры.", 19, cell));
+                    items.add(new Item("Аварийный выпуск: " + name, "Опасная команда: открыть камеру и инициировать прорыв SCP.", 17, cell));
+                }
+            }
             case 5 -> {
                 items.add(new Item("Провести эксперимент", "Тратит 1 Класс-D (риск гибели), даёт ОИ и деньги.", 5, 0));
                 items.add(new Item("Ур. Фонда: " + d.levelCost() + " ОИ", "Больше камер, штата и лимитов.", 6, 0));
