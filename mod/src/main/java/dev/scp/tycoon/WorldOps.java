@@ -186,7 +186,7 @@ public final class WorldOps {
         }
         if (target == null) { d.dclass++; d.log("Процедура отменена: объект содержания недоступен."); return; }
         List<StaffEntity> available = w.getEntitiesByClass(StaffEntity.class, baseBox(d),
-                e -> e.getRole() == StaffEntity.DCLASS && !e.isTemp() && e.isAlive());
+                e -> e.getRole() == StaffEntity.DCLASS && !e.isTemp() && e.isAlive() && owner.equals(e.getOwner()));
         if (available.isEmpty()) {
             d.dclass++; d.log("Процедура отменена: в блоке Класса-D нет доступного заключённого."); return;
         }
@@ -195,7 +195,7 @@ public final class WorldOps {
         StaffEntity doctor = spawnNpc(w, d, owner, StaffEntity.SCIENTIST, subject.getPos().add(1, 0, 1), true, subject.getUuid());
         for (int i = 0; i < 2; i++) spawnNpc(w, d, owner, StaffEntity.GUARD, subject.getPos().add(i * 2 - 1, 0, 2), true, target.getUuid());
         if (doctor == null) {
-            subject.beginEscort(null);
+            subject.cancelEscort();
             d.dclass++; d.log("Процедура отменена: не удалось назначить врача."); return;
         }
         subject.setCustomName(Text.literal("Класс-D — испытуемый"));
