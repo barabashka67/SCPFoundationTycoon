@@ -60,6 +60,8 @@ public sealed class MinecraftBootstrapper
         Report("Загрузка библиотек и ресурсов…", 22);
         await EnsureLibrariesAsync(vanillaDoc.RootElement, ct, 22, 42);
         await EnsureLibrariesAsync(fabricDoc.RootElement, ct, 42, 54);
+        await EnsureNativesAsync(vanillaDoc.RootElement, ct);
+        await EnsureNativesAsync(fabricDoc.RootElement, ct);
         await EnsureAssetsAsync(vanillaDoc.RootElement, ct);
         await EnsureJavaAsync(ct);
         await InstallBundledModAsync(ct);
@@ -88,6 +90,30 @@ public sealed class MinecraftBootstrapper
             Report("Библиотеки Minecraft/Fabric…", start + (int)((end - start) * (double)current / Math.Max(1, items.Length)));
         });
         await Task.WhenAll(tasks);
+    }
+
+    private async Task EnsureNativesAsync(JsonElement metadata, CancellationToken ct)
+    {
+        if (!metadata.TryGetProperty("libraries", out var libs)) return;
+        var nativesDir = Path.Combine(_root, "natives");
+        Directory.CreateDirectory(nativesDir);
+        foreach (var lib in libs.EnumerateArray())
+        {
+            if (!IsAllowed(lib) || !lib.TryGetProperty("downloads", out var downloads) ||
+                !downloads.TryGetProperty("classifiers", out var classifiers) ||
+                !classifiers.TryGetProperty("natives-windows", out var native)) continue;
+            var rel = native.GetProperty("path").GetString()!;
+            var archive = SafePath(Path.Combine(_root, "libraries"), rel);
+            await DownloadVerifiedAsync(native.GetProperty("url").GetString()!, archive,
+                native.TryGetProperty("sha1", out var hash) ? hash.GetString() : null, ct);
+            using var zip = ZipFile.OpenRead(archive);
+            foreach (var entry in zip.Entries)
+            {
+                if (string.IsNullOrEmpty(entry.Name) || entry.FullName.StartsWith("META-INF/", StringComparison.OrdinalIgnoreCase)) continue;
+                var dest = SafePath(nativesDir, entry.FullName);
+                entry.ExtractToFile(dest, true);
+            }
+        }
     }
 
     private async Task EnsureAssetsAsync(JsonElement metadata, CancellationToken ct)
@@ -180,6 +206,7 @@ public sealed class MinecraftBootstrapper
         args.Add("--accessToken"); args.Add("0");
         args.Add("--userType"); args.Add("legacy");
         args.Add("--versionType"); args.Add("SCP Foundation Launcher");
+        args.Add("--userProperties"); args.Add("{}");
         args.Add("--width"); args.Add(cfg.Width.ToString());
         args.Add("--height"); args.Add(cfg.Height.ToString());
         var start = new ProcessStartInfo(java) { WorkingDirectory = _root, UseShellExecute = false };
