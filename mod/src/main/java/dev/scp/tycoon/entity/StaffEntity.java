@@ -72,12 +72,29 @@ public class StaffEntity extends PathAwareEntity {
         });
         goalSelector.add(3, new BuilderGoal(this));
         goalSelector.add(4, new Escort(this));
-        goalSelector.add(5, new JobRoutine(this));
-        goalSelector.add(6, new WanderAroundFarGoal(this, 0.7));
-        goalSelector.add(7, new LookAtEntityGoal(this, PlayerEntity.class, 8f));
-        goalSelector.add(8, new LookAroundGoal(this));
+        goalSelector.add(5, new ClassDGoal(this));
+        goalSelector.add(6, new JobRoutine(this));
+        goalSelector.add(7, new WanderAroundFarGoal(this, 0.7));
+        goalSelector.add(8, new LookAtEntityGoal(this, PlayerEntity.class, 8f));
+        goalSelector.add(9, new LookAroundGoal(this));
         targetSelector.add(1, new ActiveTargetGoal<>(this, ScpEntity.class, 10, false, false,
                 e -> e instanceof ScpEntity s && s.isBreached() && (getRole() == GUARD || getRole() == MTF)));
+    }
+
+    static class ClassDGoal extends Goal {
+        private final StaffEntity e;
+        ClassDGoal(StaffEntity e) { this.e = e; setControls(EnumSet.of(Control.MOVE)); }
+        @Override public boolean canStart() { return !e.temp && e.getRole() == DCLASS && e.owner != null && e.getWorld() instanceof ServerWorld; }
+        @Override public boolean shouldContinue() { return canStart(); }
+        @Override public void tick() {
+            if (e.age % 160 != 0 || !(e.getWorld() instanceof ServerWorld sw)) return;
+            FoundationData d = FoundationState.get(sw.getServer()).of(e.owner);
+            if (!d.baseBuilt || !d.has(0)) return;
+            BlockPos o = WorldOps.baseOrigin(d);
+            int x = o.getX() - 27 + e.getRandom().nextInt(13) - 6;
+            int z = o.getZ() - 1 + e.getRandom().nextInt(17) - 8;
+            e.getNavigation().startMovingTo(x + 0.5, o.getY() + 1, z + 0.5, 0.72);
+        }
     }
 
     /** Маршруты персонала: учёные и инженеры идут к рабочим зонам, охрана патрулирует. */

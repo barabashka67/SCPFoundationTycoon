@@ -26,6 +26,7 @@ public class FoundationData {
     public int starter;            // бит = бесплатный стартовый шаг уже использован
     public int sectors;            // битовая маска завершённых секторов
     public int constructionSector = -1, constructionTicks;
+    public boolean constructionStarted;
     public int style, wallLevel;
     public int baseX, baseY, baseZ;
     public int[] cells = new int[MAX_CELLS]; // 0 = пусто, иначе код SCP + 1
@@ -341,7 +342,7 @@ public class FoundationData {
         n.putInt("breaches", breaches); n.putInt("dclassDead", dclassDead); n.putBoolean("welcomed", welcomed);
         n.putInt("powerLevel", powerLevel); n.putInt("alarmTicks", alarmTicks); n.putInt("incident", incident); n.putInt("mtfCooldown", mtfCooldown); n.putBoolean("lockdown", lockdown); n.putBoolean("powerFailure", powerFailure);
         n.putBoolean("baseBuilt", baseBuilt); n.putInt("starter", starter); n.putInt("sectors", sectors);
-        n.putInt("constructionSector", constructionSector); n.putInt("constructionTicks", constructionTicks);
+        n.putInt("constructionSector", constructionSector); n.putInt("constructionTicks", constructionTicks); n.putBoolean("constructionStarted", constructionStarted);
         n.putInt("style", style); n.putInt("wallLevel", wallLevel);
         n.putInt("bx", baseX); n.putInt("by", baseY); n.putInt("bz", baseZ);
         n.putIntArray("cells", cells);
@@ -364,7 +365,7 @@ public class FoundationData {
         d.baseBuilt = n.getBoolean("baseBuilt"); d.starter = n.getInt("starter"); d.sectors = n.getInt("sectors");
         d.constructionSector = n.contains("constructionSector") ? n.getInt("constructionSector") : -1;
         if (d.constructionSector < -1 || d.constructionSector >= Structures.SECS.length) d.constructionSector = -1;
-        d.constructionTicks = Math.max(0, Math.min(1200, n.getInt("constructionTicks")));
+        d.constructionTicks = Math.max(0, Math.min(1200, n.getInt("constructionTicks"))); d.constructionStarted = n.getBoolean("constructionStarted");
         d.style = n.getInt("style"); d.wallLevel = n.getInt("wallLevel");
         d.baseX = n.getInt("bx"); d.baseY = n.getInt("by"); d.baseZ = n.getInt("bz");
         int[] c = n.getIntArray("cells"); System.arraycopy(c, 0, d.cells, 0, Math.min(c.length, MAX_CELLS));

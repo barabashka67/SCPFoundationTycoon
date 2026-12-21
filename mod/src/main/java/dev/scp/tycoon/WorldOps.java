@@ -78,13 +78,15 @@ public final class WorldOps {
     }
 
     /** Запускает строительную бригаду и закрывает периметр участка. */
-    private static void startConstruction(ServerWorld w, FoundationData d, int sector) {
+    private static void startConstruction(ServerWorld w, FoundationData d, int sector, UUID owner) {
+        if (d.constructionStarted) return;
+        d.constructionStarted = true;
         BlockPos o = baseOrigin(d);
         Structures.constructionSite(w, o, sector, 0);
         Structures.Sec sec = Structures.SECS[sector];
         BlockPos work = o.add(sec.ox + sec.w / 2, 1, sec.oz + sec.d / 2);
         for (int i = 0; i < 3; i++) {
-            StaffEntity builder = spawnNpc(w, d, null, StaffEntity.ENGINEER,
+            StaffEntity builder = spawnNpc(w, d, owner, StaffEntity.ENGINEER,
                     new Vec3d(work.getX() + i - 1 + 0.5, work.getY(), work.getZ() + 0.5), true, null);
             if (builder != null) builder.assignConstruction(work);
         }
@@ -97,6 +99,7 @@ public final class WorldOps {
         ServerWorld w = p.getServerWorld(); BlockPos o = baseOrigin(d);
         if (!w.isChunkLoaded(o)) return;
         int sector = d.constructionSector;
+        if (!d.constructionStarted) startConstruction(w, d, sector, p.getUuid());
         d.constructionTicks = Math.min(1200, d.constructionTicks + 20);
         int stage = Math.min(4, d.constructionTicks / 300);
         if (d.constructionTicks % 300 == 0) {
@@ -115,7 +118,7 @@ public final class WorldOps {
                     o.getX() + sec.ox + sec.w + 3, o.getY() + 16, o.getZ() + sec.oz + sec.d + 3);
             for (StaffEntity e : w.getEntitiesByClass(StaffEntity.class, area, StaffEntity::isConstructionWorker)) e.discard();
             d.log("ОБЪЕКТ СДАН: " + sec.name + ". Ограждение снято, сектор открыт для персонала.");
-            d.constructionSector = -1; d.constructionTicks = 0;
+            d.constructionSector = -1; d.constructionTicks = 0; d.constructionStarted = false;
             w.spawnParticles(ParticleTypes.TOTEM_OF_UNDYING, o.getX() + sec.ox + sec.w / 2.0,
                     o.getY() + 2, o.getZ() + sec.oz + sec.d / 2.0, 36, 2, 1, 2, 0.1);
         }
@@ -128,7 +131,7 @@ public final class WorldOps {
         for (int[] op : ops) {
             switch (op[0]) {
                 case FoundationData.OP_HELI -> callHelicopter(w, d, p.getUuid(), op[1]);
-                case FoundationData.OP_BUILD -> { if (d.baseBuilt && d.constructionSector == op[1]) startConstruction(w, d, op[1]); }
+                case FoundationData.OP_BUILD -> { if (d.baseBuilt && d.constructionSector == op[1]) startConstruction(w, d, op[1], p.getUuid()); }
                 case FoundationData.OP_SCP -> spawnDelivery(w, d, p.getUuid(), op[1], op[2]);
                 case FoundationData.OP_NPC -> spawnNpcs(w, d, p.getUuid(), op[1], op[2]);
                 case FoundationData.OP_REMOVE_NPC -> removeNpcs(w, d, op[1], op[2]);
