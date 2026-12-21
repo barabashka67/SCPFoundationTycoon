@@ -338,7 +338,9 @@ public class FoundationData {
         n.putBoolean("baseBuilt", baseBuilt); n.putInt("starter", starter); n.putInt("sectors", sectors);
         n.putInt("style", style); n.putInt("wallLevel", wallLevel);
         n.putInt("bx", baseX); n.putInt("by", baseY); n.putInt("bz", baseZ);
-        n.putIntArray("cells", cells); n.putBooleanArray("cellOpen", cellOpen);
+        n.putIntArray("cells", cells);
+        int[] doorState = new int[MAX_CELLS]; for (int i = 0; i < MAX_CELLS; i++) doorState[i] = cellOpen[i] ? 1 : 0;
+        n.putIntArray("cellOpen", doorState);
         NbtList cn = new NbtList(); for (String s : customName) cn.add(NbtString.of(s)); n.put("cn", cn);
         NbtList cd = new NbtList(); for (int[] c : custom) cd.add(new NbtIntArray(c)); n.put("cd", cd);
         NbtList l = new NbtList(); for (String s : log) l.add(NbtString.of(s)); n.put("log", l);
@@ -357,7 +359,7 @@ public class FoundationData {
         d.style = n.getInt("style"); d.wallLevel = n.getInt("wallLevel");
         d.baseX = n.getInt("bx"); d.baseY = n.getInt("by"); d.baseZ = n.getInt("bz");
         int[] c = n.getIntArray("cells"); System.arraycopy(c, 0, d.cells, 0, Math.min(c.length, MAX_CELLS));
-        boolean[] doors = n.getBooleanArray("cellOpen"); System.arraycopy(doors, 0, d.cellOpen, 0, Math.min(doors.length, MAX_CELLS));
+        int[] doors = n.getIntArray("cellOpen"); for (int i = 0; i < Math.min(doors.length, MAX_CELLS); i++) d.cellOpen[i] = doors[i] != 0;
         NbtList cn = n.getList("cn", NbtElement.STRING_TYPE); for (int i = 0; i < cn.size(); i++) d.customName.add(cn.getString(i));
         NbtList cd = n.getList("cd", NbtElement.INT_ARRAY_TYPE); for (int i = 0; i < cd.size(); i++) d.custom.add(cd.get(i) instanceof NbtIntArray a ? a.getIntArray() : new int[]{0, 0, 100});
         NbtList l = n.getList("log", NbtElement.STRING_TYPE); for (int i = 0; i < l.size(); i++) d.log.add(l.getString(i));
