@@ -20,6 +20,8 @@ public class FoundationData {
     public long money = 250_000, lastIncome, lastUpkeep;
     public int scientists, engineers, dclass, mtf, security = 40, research, level = 1, favor = 50;
     public int day = 1, o5Cooldown, experiments, breaches, dclassDead;
+    // 0 нет события; 1 беспорядки; 2 бунт; 3 побег; 4 забастовка; 5 саботаж.
+    public int dclassEvent, dclassEventTicks, dclassEventCooldown;
     public int powerLevel = 1, alarmTicks, incident, mtfCooldown;
     public boolean lockdown, powerFailure;
     public boolean welcomed, baseBuilt;
@@ -105,6 +107,7 @@ public class FoundationData {
             case 17 -> breachSelectedCell(arg);
             case 18 -> experimentCell(arg);
             case 19 -> toggleCellDoors(arg);
+            case 20 -> respondToDClassEvent();
             default -> { }
         }
     }
@@ -184,6 +187,41 @@ public class FoundationData {
         powerLevel++;
         powerFailure = false;
         log("Энергосистема улучшена до уровня " + powerLevel + ". Резерв питания увеличен.");
+    }
+
+    private void respondToDClassEvent() {
+        if (dclassEvent == 0) { log("В блоке Класса-D нет активных происшествий."); return; }
+        long cost = switch (dclassEvent) { case 1 -> 12_000; case 2 -> 45_000; case 3 -> 35_000; case 4 -> 18_000; default -> 30_000; };
+        if (!pay(cost)) return;
+        ThreadLocalRandom r = ThreadLocalRandom.current();
+        double strength = effectiveSecurity() * 0.004 + guards() * 0.035 + mtf * 0.12 + engineers * 0.015;
+        double chance = Math.min(0.96, 0.30 + strength);
+        if (dclassEvent == 4) chance = 0.98; // переговоры и улучшение условий
+        if (r.nextDouble() < chance) {
+            int resolved = dclassEvent;
+            dclassEvent = 0; dclassEventTicks = 0; dclassEventCooldown = 3;
+            favor = Math.min(100, favor + 1);
+            if (resolved == 2 || resolved == 3) lockdown = true;
+            log("ИНЦИДЕНТ КЛАССА-D ЛИКВИДИРОВАН: " + dClassEventName(resolved) + ". Охрана восстановила контроль.");
+        } else {
+            dclassEventTicks = Math.max(1, dclassEventTicks - 1);
+            security = Math.max(0, security - 3);
+            log("ОПЕРАЦИЯ ПРОВАЛЕНА: " + dClassEventName(dclassEvent) + " продолжается. Нужны подкрепления или более высокий уровень безопасности.");
+        }
+    }
+
+    public boolean dclassRiotActive() { return dclassEvent == 2; }
+    public boolean dclassEscapeActive() { return dclassEvent == 3; }
+
+    public static String dClassEventName(int event) {
+        return switch (event) {
+            case 1 -> "напряжённость и драки";
+            case 2 -> "массовый бунт";
+            case 3 -> "попытка массового побега";
+            case 4 -> "забастовка заключённых";
+            case 5 -> "саботаж блока Класса-D";
+            default -> "неизвестное происшествие";
+        };
     }
 
     private void resolveIncident() {
@@ -297,6 +335,34 @@ public class FoundationData {
         money += lastIncome - lastUpkeep;
         if (money < 0) { money = 0; security = Math.max(0, security - 5); favor = Math.max(0, favor - 3); log("Бюджет исчерпан! Безопасность падает."); }
         if (o5Cooldown > 0) o5Cooldown--;
+        if (dclassEventCooldown > 0) dclassEventCooldown--;
+        if (dclassEvent != 0) {
+            if (--dclassEventTicks <= 0) {
+                int ended = dclassEvent;
+                switch (ended) {
+                    case 1 -> { security = Math.max(0, security - 5); favor = Math.max(0, favor - 2); }
+                    case 2 -> {
+                        int lost = Math.min(dclass, 1 + r.nextInt(3));
+                        dclass = Math.max(0, dclass - lost);
+                        dclassDead += lost; security = Math.max(0, security - 12); favor = Math.max(0, favor - 6);
+                    }
+                    case 3 -> {
+                        int escaped = Math.min(dclass, 1 + r.nextInt(4));
+                        dclass = Math.max(0, dclass - escaped); security = Math.max(0, security - 8); favor = Math.max(0, favor - 5);
+                    }
+                    case 4 -> { money = Math.max(0, money - 20_000); favor = Math.max(0, favor - 3); }
+                    case 5 -> { security = Math.max(0, security - 15); incident = incident == 0 ? 2 : incident; }
+                    default -> { }
+                }
+                log("ПРОИСШЕСТВИЕ ЗАВЕРШЕНО БЕЗ УСПЕШНОГО РЕАГИРОВАНИЯ: " + dClassEventName(ended) + ". Последствия внесены в отчёт.");
+                dclassEvent = 0; dclassEventTicks = 0; dclassEventCooldown = 4;
+            }
+        } else if (dclass > 0 && dclassEventCooldown == 0 && r.nextDouble() < (dclass >= 8 ? 0.24 : 0.12)) {
+            dclassEvent = 1 + r.nextInt(5);
+            dclassEventTicks = 2 + r.nextInt(3);
+            log("ТРЕВОГА БЛОКА КЛАССА-D: " + dClassEventName(dclassEvent).toUpperCase(Locale.ROOT)
+                    + ". До эскалации: " + dclassEventTicks + " цикла(ов). Откройте Персонал и отдайте приказ реагирования.");
+        }
         if (mtfCooldown > 0) mtfCooldown--;
         if (alarmTicks > 0 && --alarmTicks == 0) { lockdown = false; log("Протокол изоляции автоматически завершён."); }
         if (incident == 0 && r.nextDouble() < 0.14) {
@@ -340,6 +406,7 @@ public class FoundationData {
         n.putInt("security", security); n.putInt("research", research); n.putInt("level", level); n.putInt("favor", favor);
         n.putInt("day", day); n.putInt("o5Cooldown", o5Cooldown); n.putInt("experiments", experiments);
         n.putInt("breaches", breaches); n.putInt("dclassDead", dclassDead); n.putBoolean("welcomed", welcomed);
+        n.putInt("dclassEvent", dclassEvent); n.putInt("dclassEventTicks", dclassEventTicks); n.putInt("dclassEventCooldown", dclassEventCooldown);
         n.putInt("powerLevel", powerLevel); n.putInt("alarmTicks", alarmTicks); n.putInt("incident", incident); n.putInt("mtfCooldown", mtfCooldown); n.putBoolean("lockdown", lockdown); n.putBoolean("powerFailure", powerFailure);
         n.putBoolean("baseBuilt", baseBuilt); n.putInt("starter", starter); n.putInt("sectors", sectors);
         n.putInt("constructionSector", constructionSector); n.putInt("constructionTicks", constructionTicks); n.putBoolean("constructionStarted", constructionStarted);
@@ -361,6 +428,7 @@ public class FoundationData {
         d.security = n.getInt("security"); d.research = n.getInt("research"); d.level = Math.max(1, n.getInt("level")); d.favor = n.getInt("favor");
         d.day = Math.max(1, n.getInt("day")); d.o5Cooldown = n.getInt("o5Cooldown"); d.experiments = n.getInt("experiments");
         d.breaches = n.getInt("breaches"); d.dclassDead = n.getInt("dclassDead"); d.welcomed = n.getBoolean("welcomed");
+        d.dclassEvent = Math.max(0, Math.min(5, n.getInt("dclassEvent"))); d.dclassEventTicks = Math.max(0, n.getInt("dclassEventTicks")); d.dclassEventCooldown = Math.max(0, n.getInt("dclassEventCooldown"));
         d.powerLevel = Math.max(1, Math.min(5, n.contains("powerLevel") ? n.getInt("powerLevel") : 1)); d.alarmTicks = n.getInt("alarmTicks"); d.incident = n.contains("incident") ? Math.max(0, Math.min(2, n.getInt("incident"))) : 0; d.mtfCooldown = n.getInt("mtfCooldown"); d.lockdown = n.getBoolean("lockdown"); d.powerFailure = n.getBoolean("powerFailure");
         d.baseBuilt = n.getBoolean("baseBuilt"); d.starter = n.getInt("starter"); d.sectors = n.getInt("sectors");
         d.constructionSector = n.contains("constructionSector") ? n.getInt("constructionSector") : -1;

@@ -69,7 +69,9 @@ public class StaffEntity extends PathAwareEntity {
         goalSelector.add(0, new SwimGoal(this));
         goalSelector.add(1, new FleeEntityGoal<>(this, ScpEntity.class, 14f, 1.0, 1.35, e -> e instanceof ScpEntity s && s.isBreached() && getRole() != GUARD && getRole() != MTF));
         goalSelector.add(2, new MeleeAttackGoal(this, 1.2, false) {
-            @Override public boolean canStart() { return (getRole() == GUARD || getRole() == MTF) && super.canStart(); }
+            @Override public boolean canStart() {
+                return (getRole() == GUARD || getRole() == MTF || (getRole() == DCLASS && dClassEventActive(2))) && super.canStart();
+            }
         });
         goalSelector.add(3, new BuilderGoal(this));
         goalSelector.add(4, new Escort(this));
@@ -80,6 +82,15 @@ public class StaffEntity extends PathAwareEntity {
         goalSelector.add(9, new LookAroundGoal(this));
         targetSelector.add(1, new ActiveTargetGoal<>(this, ScpEntity.class, 10, false, false,
                 e -> e instanceof ScpEntity s && s.isBreached() && (getRole() == GUARD || getRole() == MTF)));
+        targetSelector.add(2, new ActiveTargetGoal<>(this, StaffEntity.class, 12, false, false,
+                e -> e instanceof StaffEntity other && owner != null && owner.equals(other.owner)
+                        && ((getRole() == DCLASS && dClassEventActive(2) && (other.getRole() == GUARD || other.getRole() == MTF))
+                        || ((getRole() == GUARD || getRole() == MTF) && other.getRole() == DCLASS && dClassEventActive(2)))));
+    }
+
+    private boolean dClassEventActive(int event) {
+        if (owner == null || !(getWorld() instanceof ServerWorld sw)) return false;
+        return FoundationState.get(sw.getServer()).of(owner).dclassEvent == event;
     }
 
     static class ClassDGoal extends Goal {
@@ -92,6 +103,12 @@ public class StaffEntity extends PathAwareEntity {
             FoundationData d = FoundationState.get(sw.getServer()).of(e.owner);
             if (!d.baseBuilt || !d.has(0)) return;
             BlockPos o = WorldOps.baseOrigin(d);
+            if (d.dclassEscapeActive()) {
+                int x = o.getX() + (e.getRandom().nextBoolean() ? 0 : -4);
+                int z = o.getZ() + 48 + e.getRandom().nextInt(8);
+                e.getNavigation().startMovingTo(x + 0.5, o.getY() + 1, z + 0.5, 1.12);
+                return;
+            }
             int x = o.getX() - 27 + e.getRandom().nextInt(13) - 6;
             int z = o.getZ() - 1 + e.getRandom().nextInt(17) - 8;
             e.getNavigation().startMovingTo(x + 0.5, o.getY() + 1, z + 0.5, 0.72);
