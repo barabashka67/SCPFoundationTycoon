@@ -141,7 +141,7 @@ public class StaffEntity extends PathAwareEntity {
             boolean done = false;
             if (escortOf != null && getWorld() instanceof ServerWorld sw) {
                 var t = sw.getEntity(escortOf);
-                done = !(t instanceof ScpEntity s) || s.getState() != ScpEntity.ARRIVING;
+                done = !(t instanceof ScpEntity s) || (s.getState() != ScpEntity.ARRIVING && squaredDistanceTo(s) < 9.0);
             }
             if (done || life > 3000) discard();
         }
