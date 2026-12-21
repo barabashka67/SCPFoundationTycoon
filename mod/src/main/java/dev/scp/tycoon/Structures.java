@@ -3,6 +3,7 @@ package dev.scp.tycoon;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.DoorBlock;
+import net.minecraft.block.enums.DoubleBlockHalf;
 import net.minecraft.util.math.Direction;
 import net.minecraft.block.Blocks;
 import net.minecraft.server.world.ServerWorld;
@@ -136,8 +137,8 @@ public final class Structures {
 
     private static void ironDoor(ServerWorld w, BlockPos o, int x, int y, int z, Direction facing) {
         BlockState lower = Blocks.IRON_DOOR.getDefaultState()
-                .with(DoorBlock.FACING, facing).with(DoorBlock.HALF, DoorBlock.DoubleBlockHalf.LOWER);
-        BlockState upper = lower.with(DoorBlock.HALF, DoorBlock.DoubleBlockHalf.UPPER);
+                .with(DoorBlock.FACING, facing).with(DoorBlock.HALF, DoubleBlockHalf.LOWER);
+        BlockState upper = lower.with(DoorBlock.HALF, DoubleBlockHalf.UPPER);
         set(w, o, x, y, z, lower);
         set(w, o, x, y + 1, z, upper);
     }
