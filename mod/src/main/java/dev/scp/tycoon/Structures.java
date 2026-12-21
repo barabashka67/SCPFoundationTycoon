@@ -205,6 +205,17 @@ public final class Structures {
         fill(w, o, -1, 5, -35, 1, 5, -35, alarm);
     }
 
+    /** Управляет обеими створками шлюза конкретной камеры. */
+    public static void cellDoors(ServerWorld w, BlockPos o, int cell, boolean open) {
+        Sec s = SECS[2 + cell / 6]; int i = cell % 6, c = i % 3; boolean south = i >= 3;
+        int cx = s.ox + 3 + 6 * c;
+        int[] zs = south ? new int[]{s.oz + 9, s.oz + 11} : new int[]{s.oz + 3, s.oz + 5};
+        for (int z : zs) {
+            if (open) fill(w, o, cx, 1, z, cx, 2, z, AIR);
+            else ironDoor(w, o, cx, 1, z, south ? Direction.SOUTH : Direction.NORTH);
+        }
+    }
+
     // ---------- вся база ----------
     public static void base(ServerWorld w, BlockPos o, int style, int wallLevel) {
         Pal p = pal(style);
