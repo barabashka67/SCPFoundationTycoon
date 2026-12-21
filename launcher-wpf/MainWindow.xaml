@@ -13,7 +13,7 @@
      <StackPanel DockPanel.Dock="Top">
       <StackPanel Orientation="Horizontal" Margin="4,8,0,30">
        <Border Width="38" Height="38" CornerRadius="12" Background="#28D94A43" BorderBrush="#70D94A43" BorderThickness="1"><TextBlock Text="SCP" Foreground="#F07B73" FontSize="12" FontWeight="Black" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-       <StackPanel Margin="11,1,0,0"><TextBlock Text="FOUNDATION" FontWeight="Bold" FontSize="13" LetterSpacing="1"/><TextBlock Text="TYCOON LAUNCHER" FontSize="9" Foreground="{StaticResource Muted}" CharacterSpacing="1.4"/></StackPanel>
+       <StackPanel Margin="11,1,0,0"><TextBlock Text="FOUNDATION" FontWeight="Bold" FontSize="13"/><TextBlock Text="TYCOON LAUNCHER" FontSize="9" Foreground="{StaticResource Muted}"/></StackPanel>
       </StackPanel>
       <TextBlock Text="РАЗДЕЛЫ" FontSize="10" FontWeight="Bold" Foreground="#697381" Margin="12,0,0,9"/>
       <Button Style="{StaticResource NavButton}" Content="⌂   Главная" Click="Home_Click" Background="#242A33" BorderBrush="#343D49"/>
@@ -31,7 +31,7 @@
    <Grid Grid.Column="1">
     <Grid.RowDefinitions><RowDefinition Height="64"/><RowDefinition Height="*"/></Grid.RowDefinitions>
     <Grid Grid.Row="0" Margin="26,0,22,0">
-     <TextBlock Text="SECURE · CONTAIN · PROTECT" Foreground="{StaticResource Muted}" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" CharacterSpacing="1.8"/>
+     <TextBlock Text="SECURE · CONTAIN · PROTECT" Foreground="{StaticResource Muted}" FontSize="10" FontWeight="Bold" VerticalAlignment="Center"/>
      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
       <Button Content="—" Width="38" Padding="0,7" Click="Minimize_Click" Margin="0,0,6,0"/>
       <Button Content="□" Width="38" Padding="0,7" Click="Maximize_Click" Margin="0,0,6,0"/>
@@ -46,7 +46,7 @@
         <Grid>
          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="230"/></Grid.ColumnDefinitions>
          <StackPanel VerticalAlignment="Center">
-          <Border Background="#28D94A43" BorderBrush="#55D94A43" BorderThickness="1" CornerRadius="20" Padding="10,5" HorizontalAlignment="Left"><TextBlock Text="OFFICIAL GAME BUILD" Foreground="#F28A82" FontSize="9" FontWeight="Bold" CharacterSpacing="1.2"/></Border>
+          <Border Background="#28D94A43" BorderBrush="#55D94A43" BorderThickness="1" CornerRadius="20" Padding="10,5" HorizontalAlignment="Left"><TextBlock Text="OFFICIAL GAME BUILD" Foreground="#F28A82" FontSize="9" FontWeight="Bold"/></Border>
           <TextBlock Text="Добро пожаловать&#10;в Фонд." FontSize="34" FontWeight="Bold" LineHeight="39" Margin="0,18,0,10"/>
           <TextBlock Text="Управляйте комплексом, удерживайте SCP и не допускайте нарушений содержания." Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" MaxWidth="480"/>
           <StackPanel Orientation="Horizontal" Margin="0,24,0,0">
@@ -58,7 +58,7 @@
           <Ellipse Width="180" Height="180" Stroke="#55D94A43" StrokeThickness="1" HorizontalAlignment="Center" VerticalAlignment="Center"/>
           <Ellipse Width="142" Height="142" Stroke="#30FFFFFF" StrokeThickness="1" HorizontalAlignment="Center" VerticalAlignment="Center"/>
           <TextBlock Text="SCP" FontSize="42" FontWeight="Black" Foreground="#D94A43" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-          <TextBlock Text="SECURITY LEVEL 4" FontSize="9" Foreground="#9DA5B0" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,22" CharacterSpacing="1.5"/>
+          <TextBlock Text="SECURITY LEVEL 4" FontSize="9" Foreground="#9DA5B0" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,22"/>
          </Grid>
         </Grid>
        </Border>

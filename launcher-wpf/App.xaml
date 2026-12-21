@@ -3,6 +3,8 @@
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  StartupUri="MainWindow.xaml">
  <Application.Resources>
+  <ResourceDictionary>
+   <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="CardStyles.xaml"/></ResourceDictionary.MergedDictionaries>
   <SolidColorBrush x:Key="Bg" Color="#0B0D10"/>
   <SolidColorBrush x:Key="Panel" Color="#15191F"/>
   <SolidColorBrush x:Key="Panel2" Color="#1B2028"/>
@@ -26,5 +28,6 @@
   <Style x:Key="NavButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
    <Setter Property="Background" Value="Transparent"/><Setter Property="BorderBrush" Value="Transparent"/><Setter Property="HorizontalContentAlignment" Value="Left"/><Setter Property="Padding" Value="15,12"/><Setter Property="Margin" Value="0,3"/>
   </Style>
+  </ResourceDictionary>
  </Application.Resources>
 </Application>
