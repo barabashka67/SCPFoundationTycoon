@@ -10,8 +10,6 @@
     <RootNamespace>ScpFoundationLauncher</RootNamespace>
     <Version>1.0.0</Version>
     <Product>SCP Foundation Tycoon</Product>
-    <Company>SCP Foundation Tycoon</Company>
-    <Description>Official launcher for SCP Foundation Tycoon Minecraft mod.</Description>
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="..\mod\build\libs\scp-foundation-tycoon-*.jar" LogicalName="scp-foundation-tycoon.jar" Condition="Exists('..\mod\build\libs')" />
