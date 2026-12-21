@@ -38,7 +38,7 @@ public final class ModBlocks {
 
     public static void register() {
         DIRECTOR_CONSOLE = reg("director_console", new TerminalBlock(metal(), 0));
-        CONTAINMENT_CELL = reg("containment_cell", new TerminalBlock(metal(), 3));
+        CONTAINMENT_CELL = reg("containment_cell", new TerminalBlock(metal(), 8));
         RESEARCH_TERMINAL = reg("research_terminal", new TerminalBlock(metal(), 5));
         STEEL_PLATE = reg("steel_plate", new Block(metal()));
         REINFORCED_CONCRETE = reg("reinforced_concrete",
