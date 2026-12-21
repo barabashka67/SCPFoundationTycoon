@@ -14,7 +14,7 @@ public class FoundationData {
     public static final int MAX_LEVEL = 10;
 
     // операции для мира (не сохраняются): {тип, a, b}
-    public static final int OP_HELI = 1, OP_BUILD = 2, OP_SCP = 3, OP_NPC = 4, OP_REMOVE_NPC = 5, OP_BREACH = 6, OP_REBUILD = 7, OP_ITEM = 8;
+    public static final int OP_HELI = 1, OP_BUILD = 2, OP_SCP = 3, OP_NPC = 4, OP_REMOVE_NPC = 5, OP_BREACH = 6, OP_REBUILD = 7, OP_ITEM = 8, OP_EXPERIMENT = 9;
     public final transient List<int[]> pending = new ArrayList<>();
 
     public long money = 250_000, lastIncome, lastUpkeep;
@@ -223,26 +223,14 @@ public class FoundationData {
     }
 
     private void experiment() {
-        ThreadLocalRandom r = ThreadLocalRandom.current();
         if (anomalies() == 0) { log("Нет аномалий для экспериментов."); return; }
         if (dclass < 1) { log("Нет Класса-D для экспериментов."); return; }
-        int pick = r.nextInt(anomalies()), code = -1;
-        for (int c : cells) if (c != 0 && pick-- == 0) { code = c - 1; break; }
-        int cls = clsOf(code);
-        double mort = new double[]{0.25, 0.50, 0.80}[cls] - level * 0.02 - security * 0.0015 - (has(8) ? 0.08 : 0);
-        mort = Math.max(0.05, mort);
-        double mult = (1 + staff() * 0.01) * (has(1) ? 1.25 : 1.0);
-        int rp = (int) ((new int[]{4, 10, 25}[cls] + r.nextInt(5)) * mult);
-        long gain = new long[]{8_000, 25_000, 70_000}[cls];
-        experiments++; research += rp; money += gain; favor = Math.min(100, favor + 1);
-        if (r.nextDouble() < mort) {
-            dclass--; dclassDead++; pending.add(new int[]{OP_REMOVE_NPC, 2, 1});
-            log("Опыт с " + nameOf(code) + ": Класс-D погиб. +" + rp + " ОИ, " + fmt(gain));
-        } else log("Опыт с " + nameOf(code) + ": субъект выжил. +" + rp + " ОИ, " + fmt(gain));
-        if (cls == 2 && scientists > 0 && r.nextDouble() < 0.12) {
-            scientists--; favor = Math.max(0, favor - 2); pending.add(new int[]{OP_REMOVE_NPC, 0, 1});
-            log("ИНЦИДЕНТ: при опыте погиб учёный.");
-        }
+        int pick = ThreadLocalRandom.current().nextInt(anomalies()), cell = -1, code = -1;
+        for (int i = 0; i < cells.length; i++) if (cells[i] != 0 && pick-- == 0) { cell = i; code = cells[i] - 1; break; }
+        if (cell < 0) { log("Не найдена камера для процедуры."); return; }
+        dclass--;
+        pending.add(new int[]{OP_EXPERIMENT, code, cell});
+        log("ПРОЦЕДУРА НАЗНАЧЕНА: врач, охрана и Класс-D направляются к камере " + nameOf(code) + ". Результат будет после завершения опыта.");
     }
 
     private void upgradeLevel() {
