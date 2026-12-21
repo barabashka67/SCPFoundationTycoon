@@ -114,14 +114,14 @@ public class StaffEntity extends PathAwareEntity {
     static class Escort extends Goal {
         final StaffEntity e;
         Escort(StaffEntity e) { this.e = e; setControls(EnumSet.of(Control.MOVE)); }
-        private ScpEntity target() {
+        private PathAwareEntity target() {
             if (e.escortOf == null || !(e.getWorld() instanceof ServerWorld sw)) return null;
-            return sw.getEntity(e.escortOf) instanceof ScpEntity s ? s : null;
+            return sw.getEntity(e.escortOf) instanceof PathAwareEntity target ? target : null;
         }
         @Override public boolean canStart() { return e.temp && target() != null; }
         @Override public void tick() {
-            ScpEntity s = target();
-            if (s != null && e.age % 10 == 0) e.getNavigation().startMovingTo(s, 1.15);
+            PathAwareEntity target = target();
+            if (target != null && e.age % 10 == 0) e.getNavigation().startMovingTo(target, 1.15);
         }
     }
 
@@ -141,7 +141,9 @@ public class StaffEntity extends PathAwareEntity {
             boolean done = false;
             if (escortOf != null && getWorld() instanceof ServerWorld sw) {
                 var t = sw.getEntity(escortOf);
-                done = !(t instanceof ScpEntity s) || (s.getState() != ScpEntity.ARRIVING && squaredDistanceTo(s) < 9.0);
+                if (t instanceof ScpEntity s) done = s.getState() != ScpEntity.ARRIVING && squaredDistanceTo(s) < 9.0;
+                else if (t instanceof StaffEntity staff) done = !staff.isAlive() || (staff.getRole() == DCLASS && squaredDistanceTo(staff) < 9.0);
+                else done = true;
             }
             if (done || life > 3000) discard();
         }
