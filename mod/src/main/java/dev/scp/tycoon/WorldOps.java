@@ -90,6 +90,7 @@ public final class WorldOps {
                 case FoundationData.OP_BREACH -> breachCell(w, d, op[1]);
                 case FoundationData.OP_REBUILD -> { if (d.baseBuilt) rebuildAll(w, d); }
                 case FoundationData.OP_ITEM -> p.getInventory().offerOrDrop(new ItemStack(op[1] == 0 ? ModBlocks.BEACON : ModBlocks.SECURITY_CAMERA.asItem(), op[2]));
+                case FoundationData.OP_EXPERIMENT -> startExperiment(w, d, p.getUuid(), op[1], op[2]);
                 default -> { }
             }
         }
@@ -167,6 +168,62 @@ public final class WorldOps {
         for (int i = 0; i < 2; i++) spawnNpc(w, d, owner, StaffEntity.GUARD, drop.add(i * 2 - 1, 0, 2), true, e.getUuid());
         spawnNpc(w, d, owner, StaffEntity.MTF, drop.add(0, 0, 3), true, e.getUuid());
         w.spawnParticles(ParticleTypes.END_ROD, drop.x, drop.y + 1, drop.z, 30, 0.6, 1.0, 0.6, 0.05);
+    }
+
+    private static void startExperiment(ServerWorld w, FoundationData d, UUID owner, int code, int cell) {
+        if (!d.baseBuilt || cell < 0 || cell >= d.cellSlots()) return;
+        BlockPos o = baseOrigin(d);
+        Vec3d staging = new Vec3d(o.getX() - 30.5, o.getY() + 1, o.getZ() - 5.5);
+        ScpEntity target = null;
+        Vec3d center = Structures.cellCenter(o, cell);
+        Box search = new Box(center.x - 5, center.y - 3, center.z - 5, center.x + 5, center.y + 5, center.z + 5);
+        for (ScpEntity e : w.getEntitiesByClass(ScpEntity.class, search, s -> s.getCode() == code && s.getState() == ScpEntity.CONTAINED)) { target = e; break; }
+        if (target == null) {
+            target = makeScp(w, d, code, ScpEntity.CONTAINED, center);
+            if (target != null) target.assignCell(center, Structures.cameraPos(o, cell));
+        }
+        if (target == null) { d.dclass++; d.log("Процедура отменена: объект содержания недоступен."); return; }
+        StaffEntity subject = spawnNpc(w, d, owner, StaffEntity.DCLASS, staging, true, target.getUuid());
+        StaffEntity doctor = spawnNpc(w, d, owner, StaffEntity.SCIENTIST, staging.add(1, 0, 1), true, target.getUuid());
+        for (int i = 0; i < 2; i++) spawnNpc(w, d, owner, StaffEntity.GUARD, staging.add(i * 2 - 1, 0, 2), true, target.getUuid());
+        if (subject == null || doctor == null) {
+            if (subject != null) subject.discard();
+            if (doctor != null) doctor.discard();
+            d.dclass++; d.log("Процедура отменена: не удалось собрать медицинскую группу."); return;
+        }
+        subject.setCustomName(Text.literal("Класс-D — испытуемый"));
+        doctor.setCustomName(Text.literal("Врач-исследователь"));
+        d.log("ГРУППА ВЫШЛА: врач сопровождает испытуемого через шлюзы к " + d.nameOf(code) + ".");
+    }
+
+    /** Вызывается один раз, когда испытуемый дошёл до камеры. */
+    public static void completeExperiment(ServerWorld w, UUID owner, ScpEntity target, StaffEntity subject) {
+        if (owner == null || !subject.isAlive()) return;
+        FoundationState state = FoundationState.get(w.getServer());
+        FoundationData d = state.of(owner);
+        int code = target.getCode(), cls = d.clsOf(code);
+        ThreadLocalRandom r = ThreadLocalRandom.current();
+        double mortality = Math.max(0.05, new double[]{0.25, 0.50, 0.80}[cls] - d.level * 0.02 - d.security * 0.0015 - (d.has(8) ? 0.08 : 0));
+        int rp = (int)((new int[]{4, 10, 25}[cls] + r.nextInt(5)) * (1 + d.staff() * 0.01) * (d.has(1) ? 1.25 : 1.0));
+        long gain = new long[]{8_000, 25_000, 70_000}[cls];
+        d.experiments++; d.research += rp; d.money += gain; d.favor = Math.min(100, d.favor + 1);
+        boolean fatal = r.nextDouble() < mortality;
+        if (fatal) {
+            d.dclassDead++;
+            d.log("ОПЫТ ЗАВЕРШЁН: " + d.nameOf(code) + " — испытуемый погиб. +" + rp + " ОИ, " + FoundationData.fmt(gain) + ".");
+        } else {
+            d.log("ОПЫТ ЗАВЕРШЁН: " + d.nameOf(code) + " — испытуемый выжил и возвращён в блок Класса-D. +" + rp + " ОИ, " + FoundationData.fmt(gain) + ".");
+            subject.discard();
+            spawnNpc(w, d, owner, StaffEntity.DCLASS, new Vec3d(d.baseX - 30.5, d.baseY + 1, d.baseZ - 5.5), false, null);
+            d.dclass++;
+        }
+        if (fatal) subject.discard();
+        if (cls == 2 && d.scientists > 0 && r.nextDouble() < 0.12) {
+            d.scientists--; d.favor = Math.max(0, d.favor - 2);
+            d.log("КРИТИЧЕСКИЙ ИНЦИДЕНТ: врач погиб во время процедуры.");
+        }
+        for (StaffEntity e : w.getEntitiesByClass(StaffEntity.class, subject.getBoundingBox().expand(16), n -> n.isTemp() && n.getOwner() != null && n.getOwner().equals(owner))) e.discard();
+        state.markDirty();
     }
 
     private static void breachCell(ServerWorld w, FoundationData d, int cell) {
