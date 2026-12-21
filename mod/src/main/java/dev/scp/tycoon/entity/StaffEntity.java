@@ -2,6 +2,7 @@ package dev.scp.tycoon.entity;
 
 import dev.scp.tycoon.FoundationData;
 import dev.scp.tycoon.FoundationState;
+import dev.scp.tycoon.WorldOps;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.ai.goal.*;
