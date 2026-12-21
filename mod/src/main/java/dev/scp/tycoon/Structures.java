@@ -135,6 +135,21 @@ public final class Structures {
         }
     }
 
+    private static void observationRoom(ServerWorld w, BlockPos o, int cx, int cz, Pal p) {
+        fill(w, o, cx - 2, 6, cz - 2, cx + 2, 6, cz + 2, Blocks.GLASS.getDefaultState());
+        fill(w, o, cx - 2, 7, cz - 2, cx + 2, 9, cz + 2, AIR);
+        fill(w, o, cx - 2, 7, cz - 2, cx + 2, 9, cz - 2, Blocks.GLASS.getDefaultState());
+        fill(w, o, cx - 2, 7, cz + 2, cx + 2, 9, cz + 2, Blocks.GLASS.getDefaultState());
+        fill(w, o, cx - 2, 7, cz - 2, cx - 2, 9, cz + 2, Blocks.GLASS.getDefaultState());
+        fill(w, o, cx + 2, 7, cz - 2, cx + 2, 9, cz + 2, Blocks.GLASS.getDefaultState());
+        fill(w, o, cx - 2, 10, cz - 2, cx + 2, 10, cz + 2, p.roof);
+        // Подъём по шахте сбоку, не перекрывая смотровое окно.
+        fill(w, o, cx + 1, 1, cz + 1, cx + 1, 9, cz + 1, Blocks.SCAFFOLDING.getDefaultState());
+        set(w, o, cx, 7, cz, ModBlocks.CONTAINMENT_CELL.getDefaultState());
+        set(w, o, cx, 8, cz - 1, ModBlocks.SECURITY_CAMERA.getDefaultState());
+        set(w, o, cx - 1, 8, cz, Blocks.LECTERN.getDefaultState());
+    }
+
     private static void ironDoor(ServerWorld w, BlockPos o, int x, int y, int z, Direction facing) {
         BlockState lower = Blocks.IRON_DOOR.getDefaultState()
                 .with(DoorBlock.FACING, facing).with(DoorBlock.HALF, DoubleBlockHalf.LOWER);
@@ -172,6 +187,9 @@ public final class Structures {
             // Застеклённая наблюдательная ниша в задней части камеры.
             fill(w, o, cx - 2, 1, oz + 2, cx + 2, 4, oz + 2, Blocks.GLASS.getDefaultState());
             fill(w, o, cx - 2, 1, oz + 12, cx + 2, 4, oz + 12, Blocks.GLASS.getDefaultState());
+            // Отдельная стеклянная комната наблюдения над каждой камерой.
+            observationRoom(w, o, cx, oz + 3, p);
+            observationRoom(w, o, cx, oz + 12, p);
         }
     }
 
