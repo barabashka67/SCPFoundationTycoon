@@ -162,17 +162,15 @@ public final class Structures {
             set(w, o, cx - 1, 1, oz + 7, ModBlocks.CONTAINMENT_CELL.getDefaultState());
             set(w, o, cx + 1, 1, oz + 7, ModBlocks.CONTAINMENT_CELL.getDefaultState());
             // Две гермодвери образуют шлюз между коридором и камерой.
-            fill(w, o, cx, 1, oz + 4, cx, 2, oz + 5, AIR);
-            ironDoor(w, o, cx, 1, oz + 4, Direction.NORTH);
+            fill(w, o, cx, 1, oz + 3, cx, 2, oz + 5, AIR);
+            ironDoor(w, o, cx, 1, oz + 3, Direction.NORTH);
             ironDoor(w, o, cx, 1, oz + 5, Direction.NORTH);
-            fill(w, o, cx, 1, oz + 9, cx, 2, oz + 10, AIR);
+            fill(w, o, cx, 1, oz + 9, cx, 2, oz + 11, AIR);
             ironDoor(w, o, cx, 1, oz + 9, Direction.SOUTH);
-            ironDoor(w, o, cx, 1, oz + 10, Direction.SOUTH);
+            ironDoor(w, o, cx, 1, oz + 11, Direction.SOUTH);
             // Застеклённая наблюдательная ниша в задней части камеры.
             fill(w, o, cx - 2, 1, oz + 2, cx + 2, 4, oz + 2, Blocks.GLASS.getDefaultState());
             fill(w, o, cx - 2, 1, oz + 12, cx + 2, 4, oz + 12, Blocks.GLASS.getDefaultState());
-            set(w, o, cx, 1, oz + 1, ModBlocks.RESEARCH_TERMINAL.getDefaultState());
-            set(w, o, cx, 1, oz + 13, ModBlocks.RESEARCH_TERMINAL.getDefaultState());
         }
     }
 
