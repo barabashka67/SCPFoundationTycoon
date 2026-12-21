@@ -13,6 +13,10 @@ jobs:
         with: { gradle-version: "8.5" }
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
+      - name: Generate mod assets
+        run: |
+          pip install pillow
+          python tools/gen_assets.py
       - name: Build mod
         working-directory: mod
         run: gradle build
@@ -26,30 +30,17 @@ jobs:
         with:
           name: SCP-Foundation-Launcher-WPF
           path: launcher-wpf/bin/Release/net8.0-windows/win-x64/publish/
-      - name: Prepare launcher bundle
-        shell: bash
+      - name: Generate checksums
+        shell: pwsh
         run: |
-          pip install pillow
-          python tools/gen_assets.py
-          rm -f launcher/mods/*.jar
-          cp $(ls mod/build/libs/scp-foundation-tycoon-*.jar | grep -v -e sources -e dev | head -1) launcher/mods/
-          cd launcher
-          pip install -r requirements.txt
-          pyinstaller --noconfirm --clean --onedir --windowed --name SCP-Foundation-Launcher --icon assets/logo.png --add-data "assets;assets" --add-data "mods;mods" launcher.py
-          cp README.txt dist/SCP-Foundation-Launcher/README.txt
-          python - <<'PY'
-          import hashlib
-          from pathlib import Path
-          root = Path("dist/SCP-Foundation-Launcher")
-          lines = []
-          for file in sorted(p for p in root.rglob("*") if p.is_file() and p.name != "SHA256SUMS.txt"):
-              digest = hashlib.sha256(file.read_bytes()).hexdigest()
-              lines.append(f"{digest}  {file.relative_to(root).as_posix()}")
-          (root / "SHA256SUMS.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
-          PY
-      - name: Upload portable launcher
+          $root = "launcher-wpf/bin/Release/net8.0-windows/win-x64/publish"
+          Get-ChildItem $root -File -Recurse | ForEach-Object {
+            $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
+            "$hash  $($_.FullName.Substring($root.Length + 1).Replace('\\','/'))"
+          } | Set-Content "$root/SHA256SUMS.txt" -Encoding utf8
+      - name: Upload WPF launcher
         uses: actions/upload-artifact@v4
         with:
-          name: SCP-Foundation-Launcher-portable
-          path: launcher/dist/SCP-Foundation-Launcher/
+          name: SCP-Foundation-Launcher-WPF
+          path: launcher-wpf/bin/Release/net8.0-windows/win-x64/publish/
           if-no-files-found: error
