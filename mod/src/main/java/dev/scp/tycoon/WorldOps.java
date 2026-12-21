@@ -185,13 +185,18 @@ public final class WorldOps {
             if (target != null) target.assignCell(center, Structures.cameraPos(o, cell));
         }
         if (target == null) { d.dclass++; d.log("Процедура отменена: объект содержания недоступен."); return; }
-        StaffEntity subject = spawnNpc(w, d, owner, StaffEntity.DCLASS, staging, true, target.getUuid());
-        StaffEntity doctor = subject == null ? null : spawnNpc(w, d, owner, StaffEntity.SCIENTIST, staging.add(1, 0, 1), true, subject.getUuid());
-        for (int i = 0; i < 2; i++) spawnNpc(w, d, owner, StaffEntity.GUARD, staging.add(i * 2 - 1, 0, 2), true, target.getUuid());
-        if (subject == null || doctor == null) {
-            if (subject != null) subject.discard();
-            if (doctor != null) doctor.discard();
-            d.dclass++; d.log("Процедура отменена: не удалось собрать медицинскую группу."); return;
+        List<StaffEntity> available = w.getEntitiesByClass(StaffEntity.class, baseBox(d),
+                e -> e.getRole() == StaffEntity.DCLASS && !e.isTemp() && e.isAlive());
+        if (available.isEmpty()) {
+            d.dclass++; d.log("Процедура отменена: в блоке Класса-D нет доступного заключённого."); return;
+        }
+        StaffEntity subject = available.get(0);
+        subject.beginEscort(target.getUuid());
+        StaffEntity doctor = spawnNpc(w, d, owner, StaffEntity.SCIENTIST, subject.getPos().add(1, 0, 1), true, subject.getUuid());
+        for (int i = 0; i < 2; i++) spawnNpc(w, d, owner, StaffEntity.GUARD, subject.getPos().add(i * 2 - 1, 0, 2), true, target.getUuid());
+        if (doctor == null) {
+            subject.beginEscort(null);
+            d.dclass++; d.log("Процедура отменена: не удалось назначить врача."); return;
         }
         subject.setCustomName(Text.literal("Класс-D — испытуемый"));
         doctor.setCustomName(Text.literal("Врач-исследователь"));
