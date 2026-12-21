@@ -244,8 +244,10 @@ public class FoundationData {
 
     private void breachSelectedCell(int cell) {
         if (cell < 0 || cell >= cellSlots() || cells[cell] == 0) { log("В этой камере нет SCP."); return; }
+        cellOpen[cell] = true;
+        pending.add(new int[]{OP_CELL_DOOR, cell, 1});
         pending.add(new int[]{OP_BREACH, cell, 0});
-        log("ВНИМАНИЕ: инициирован аварийный выпуск объекта из камеры " + (cell + 1) + ".");
+        log("ВНИМАНИЕ: аварийный шлюз камеры " + (cell + 1) + " открыт, инициирован выпуск объекта.");
     }
 
     private void toggleCellDoors(int cell) {
