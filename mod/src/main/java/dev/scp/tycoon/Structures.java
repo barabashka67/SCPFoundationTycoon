@@ -2,6 +2,8 @@ package dev.scp.tycoon;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
+import net.minecraft.block.DoorBlock;
+import net.minecraft.util.math.Direction;
 import net.minecraft.block.Blocks;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
@@ -132,6 +134,14 @@ public final class Structures {
         }
     }
 
+    private static void ironDoor(ServerWorld w, BlockPos o, int x, int y, int z, Direction facing) {
+        BlockState lower = Blocks.IRON_DOOR.getDefaultState()
+                .with(DoorBlock.FACING, facing).with(DoorBlock.HALF, DoorBlock.DoubleBlockHalf.LOWER);
+        BlockState upper = lower.with(DoorBlock.HALF, DoorBlock.DoubleBlockHalf.UPPER);
+        set(w, o, x, y, z, lower);
+        set(w, o, x, y + 1, z, upper);
+    }
+
     private static void containment(ServerWorld w, BlockPos o, Sec s, Pal p) {
         int ox = s.ox, oz = s.oz;
         building(w, o, ox, oz, ox + 18, oz + 14, 5, s.door, p);
@@ -146,10 +156,23 @@ public final class Structures {
             int cx = ox + 3 + 6 * c;
             fill(w, o, ox + 1 + 6 * c, 0, oz + 4, ox + 4 + 6 * c, 0, oz + 4, ModBlocks.HAZARD_STRIPES.getDefaultState());
             fill(w, o, ox + 1 + 6 * c, 0, oz + 10, ox + 4 + 6 * c, 0, oz + 10, ModBlocks.HAZARD_STRIPES.getDefaultState());
+            // Камера наблюдения и отдельный пульт управления для каждой камеры SCP.
             set(w, o, cx, 4, oz + 1, ModBlocks.SECURITY_CAMERA.getDefaultState());
             set(w, o, cx, 4, oz + 13, ModBlocks.SECURITY_CAMERA.getDefaultState());
-            set(w, o, cx, 1, oz + 6, ModBlocks.CONTAINMENT_CELL.getDefaultState());
-            set(w, o, cx, 1, oz + 8, ModBlocks.CONTAINMENT_CELL.getDefaultState());
+            set(w, o, cx - 1, 1, oz + 7, ModBlocks.CONTAINMENT_CELL.getDefaultState());
+            set(w, o, cx + 1, 1, oz + 7, ModBlocks.CONTAINMENT_CELL.getDefaultState());
+            // Две гермодвери образуют шлюз между коридором и камерой.
+            fill(w, o, cx, 1, oz + 4, cx, 2, oz + 5, AIR);
+            ironDoor(w, o, cx, 1, oz + 4, Direction.NORTH);
+            ironDoor(w, o, cx, 1, oz + 5, Direction.NORTH);
+            fill(w, o, cx, 1, oz + 9, cx, 2, oz + 10, AIR);
+            ironDoor(w, o, cx, 1, oz + 9, Direction.SOUTH);
+            ironDoor(w, o, cx, 1, oz + 10, Direction.SOUTH);
+            // Застеклённая наблюдательная ниша в задней части камеры.
+            fill(w, o, cx - 2, 1, oz + 2, cx + 2, 4, oz + 2, Blocks.GLASS.getDefaultState());
+            fill(w, o, cx - 2, 1, oz + 12, cx + 2, 4, oz + 12, Blocks.GLASS.getDefaultState());
+            set(w, o, cx, 1, oz + 1, ModBlocks.RESEARCH_TERMINAL.getDefaultState());
+            set(w, o, cx, 1, oz + 13, ModBlocks.RESEARCH_TERMINAL.getDefaultState());
         }
     }
 
