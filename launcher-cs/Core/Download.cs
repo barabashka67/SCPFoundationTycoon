@@ -5,32 +5,39 @@ namespace ScpLauncher.Core;
 
 public sealed record Progress(string Status, double Fraction);
 
-/// <summary>Надёжная загрузка файлов: временный файл, проверка размера/хэша, повторы.</summary>
 public static class Dl
 {
     public static HttpClient CreateClient()
     {
         var c = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
-        c.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("ScpFoundationLauncher", "2.0"));
+        c.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("ScpFoundationLauncher", "2.1"));
         return c;
     }
 
-    public static bool Ok(string path, long size)
+    private static bool Valid(string path, long size, string? sha1)
     {
         var fi = new FileInfo(path);
-        return fi.Exists && fi.Length > 0 && (size <= 0 || fi.Length == size);
+        if (!fi.Exists || fi.Length == 0 || (size > 0 && fi.Length != size)) return false;
+        if (string.IsNullOrWhiteSpace(sha1)) return true;
+        try
+        {
+            string actual = Convert.ToHexString(SHA1.HashData(File.ReadAllBytes(path))).ToLowerInvariant();
+            return actual.Equals(sha1, StringComparison.OrdinalIgnoreCase);
+        }
+        catch { return false; }
     }
 
     public static async Task FileAsync(HttpClient http, string url, string path, long size, string? sha1, CancellationToken ct)
     {
-        if (Ok(path, size)) return;
+        if (Valid(path, size, sha1)) return;
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         Exception? last = null;
+        string tmp = path + ".part";
         for (int attempt = 0; attempt < 3; attempt++)
         {
             try
             {
-                string tmp = path + ".part";
+                if (File.Exists(tmp)) File.Delete(tmp);
                 using (var resp = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct))
                 {
                     resp.EnsureSuccessStatusCode();
@@ -38,25 +45,26 @@ public static class Dl
                     await using var dst = File.Create(tmp);
                     await src.CopyToAsync(dst, ct);
                 }
-                if (sha1 != null)
-                {
-                    string h = Convert.ToHexString(SHA1.HashData(await File.ReadAllBytesAsync(tmp, ct))).ToLowerInvariant();
-                    if (!h.Equals(sha1, StringComparison.OrdinalIgnoreCase)) throw new IOException("Контрольная сумма не совпала: " + url);
-                }
+                if (!Valid(tmp, size, sha1))
+                    throw new IOException("Размер или контрольная сумма загруженного файла не совпадает: " + url);
                 File.Move(tmp, path, true);
                 return;
             }
-            catch (Exception e) when (e is not OperationCanceledException) { last = e; await Task.Delay(400 * (attempt + 1), ct); }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                last = e;
+                try { if (File.Exists(tmp)) File.Delete(tmp); } catch { }
+                await Task.Delay(400 * (attempt + 1), ct);
+            }
         }
-        throw new IOException("Не удалось скачать " + url + ": " + last?.Message, last);
+        throw new IOException("Не удалось скачать или проверить " + url + ": " + last?.Message, last);
     }
 
-    /// <summary>Параллельная загрузка с прогрессом.</summary>
     public static async Task ManyAsync(HttpClient http, IReadOnlyList<(string url, string path, long size, string? sha1)> files,
         string status, IProgress<Progress> prog, double from, double to, CancellationToken ct)
     {
         if (files.Count == 0) return;
-        int done = 0; var gate = new SemaphoreSlim(12);
+        int done = 0; using var gate = new SemaphoreSlim(12);
         var tasks = files.Select(async f =>
         {
             await gate.WaitAsync(ct);
