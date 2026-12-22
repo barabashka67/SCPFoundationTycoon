@@ -115,6 +115,14 @@ public class FoundationData {
             case 22 -> lockdownCell(arg);
             case 23 -> suppressRiot();
             case 24 -> { if (arg >= 0 && arg < MAX_CELLS) pending.add(new int[]{OP_CAMERA, arg, 0}); }
+            case 25 -> {
+                int first = arg / MAX_CELLS, second = arg % MAX_CELLS;
+                if (first != second && first >= 0 && second >= 0 && first < MAX_CELLS && second < MAX_CELLS &&
+                    cells[first] > 0 && cells[second] > 0 && cellStat[first] == 1 && cellStat[second] == 1) {
+                    pending.add(new int[]{OP_BATTLE, first, second});
+                    log("О5 одобрил контролируемое столкновение: " + nameOf(cells[first] - 1) + " против " + nameOf(cells[second] - 1) + ".");
+                } else log("Для испытания нужны две разные аномалии, находящиеся в камерах.");
+            }
             default -> { }
         }
     }
