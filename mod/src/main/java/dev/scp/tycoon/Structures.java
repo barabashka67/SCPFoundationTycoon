@@ -33,6 +33,11 @@ public final class Structures {
         new Sec("База МОГ", 44, -44, 17, 17, 'W', 4, 350_000, "Открывает найм отрядов МОГ."),
         new Sec("Генераторная", -20, -22, 11, 11, 'S', 3, 300_000, "+15% к доходу, быстрее ликвидация блэкаута."),
         new Sec("Медблок", 10, -22, 11, 11, 'S', 3, 250_000, "-8% смертности Класса-D в опытах."),
+        new Sec("Столовая", -40, 18, 15, 13, 'S', 2, 95_000, "Питание персонала: восстанавливает снабжение и мораль."),
+        new Sec("Склад снабжения", -18, 18, 15, 13, 'S', 2, 80_000, "Запасы еды, медикаментов и оборудования."),
+        new Sec("Санитарный блок", 4, 18, 15, 13, 'S', 2, 70_000, "Гигиена персонала снижает усталость и недовольство."),
+        new Sec("Казармы персонала", 26, 18, 15, 13, 'S', 3, 180_000, "Комнаты отдыха для учёных и инженеров."),
+        new Sec("Секретный архив О5", -40, -42, 15, 13, 'S', 8, 750_000, "Закрытый архив кампании с секретными исследованиями.")
     };
 
     private static final int F = Block.NOTIFY_LISTENERS | Block.FORCE_STATE | Block.SKIP_DROPS;
@@ -220,6 +225,37 @@ public final class Structures {
             case 8 -> {
                 fill(w, u, x1 + 4, 0, z1 + 1, x1 + 6, 0, z2 - 1, Blocks.RED_CONCRETE.getDefaultState());
                 fill(w, u, x1 + 1, 0, z1 + 4, x2 - 1, 0, z1 + 6, Blocks.RED_CONCRETE.getDefaultState());
+            }
+            case 9 -> {
+                for (int x = x1 + 2; x < x2 - 1; x += 4) {
+                    fill(w, u, x, 1, z1 + 4, x + 2, 1, z1 + 5, Blocks.SPRUCE_PLANKS.getDefaultState());
+                    set(w, u, x, 1, z1 + 3, Blocks.OAK_STAIRS.getDefaultState());
+                    set(w, u, x + 2, 1, z1 + 6, Blocks.OAK_STAIRS.getDefaultState());
+                }
+                fill(w, u, x1 + 1, 1, z2 - 2, x2 - 1, 1, z2 - 2, Blocks.BARREL.getDefaultState());
+            }
+            case 10 -> {
+                for (int x = x1 + 2; x < x2 - 1; x += 3)
+                    for (int z = z1 + 2; z < z2 - 1; z += 4)
+                        set(w, u, x, 1, z, Blocks.BARREL.getDefaultState());
+            }
+            case 11 -> {
+                for (int x = x1 + 3; x < x2 - 1; x += 4) {
+                    set(w, u, x, 1, z1 + 3, Blocks.CAULDRON.getDefaultState());
+                    fill(w, u, x, 1, z1 + 7, x + 1, 2, z1 + 7, Blocks.WHITE_CONCRETE.getDefaultState());
+                }
+            }
+            case 12 -> {
+                for (int x = x1 + 2; x < x2 - 1; x += 4) {
+                    set(w, u, x, 1, z1 + 3, Blocks.RED_BED.getDefaultState());
+                    set(w, u, x, 1, z1 + 8, Blocks.RED_BED.getDefaultState());
+                }
+            }
+            case 13 -> {
+                fill(w, u, x1 + 1, 1, z1 + 2, x2 - 1, 3, z1 + 2, Blocks.BOOKSHELF.getDefaultState());
+                fill(w, u, x1 + 1, 1, z2 - 2, x2 - 1, 3, z2 - 2, Blocks.BOOKSHELF.getDefaultState());
+                set(w, u, (x1 + x2) / 2, 1, (z1 + z2) / 2, Blocks.LECTERN.getDefaultState());
+                set(w, u, x1 + 2, 1, z1 + 2, Blocks.CHEST.getDefaultState());
             }
             default -> { }
         }
