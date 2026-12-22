@@ -44,7 +44,7 @@ public class ScpEntity extends PathAwareEntity {
     private double cx, cy, cz, ltx, lty, ltz, lbx, lby, lbz;
     private BlockPos camera = BlockPos.ORIGIN;
     private int code = -1, cellIndex = -1, unwatchedTicks, stuck, reactCd;
-    private boolean watchedCache;
+    private boolean watchedCache, dueling;
 
     public ScpEntity(EntityType<? extends PathAwareEntity> type, World world) {
         super(type, world);
@@ -93,6 +93,8 @@ public class ScpEntity extends PathAwareEntity {
         if (liftTop != null && liftBottom != null) { hasLift = true; ltx = liftTop.x; lty = liftTop.y; ltz = liftTop.z; lbx = liftBottom.x; lby = liftBottom.y; lbz = liftBottom.z; }
     }
     public boolean hasCell() { return hasCell; }
+    public void beginDuel() { dueling = true; setState(BREACHED); setTarget(null); }
+    public void endDuel() { dueling = false; setTarget(null); if (isAlive() && hasCell) recontain(); }
 
     // ---------- ИИ ----------
     @Override
@@ -109,6 +111,7 @@ public class ScpEntity extends PathAwareEntity {
 
     private boolean shouldAttack(LivingEntity e) {
         int st = getState();
+        if (dueling) return e instanceof ScpEntity other && other != this && other.dueling;
         boolean hostile = st == BREACHED || (st == WILD && getCls() >= 1);
         if (!hostile) return false;
         if (e instanceof PlayerEntity p) return !p.isCreative() && !p.isSpectator();
@@ -180,7 +183,7 @@ public class ScpEntity extends PathAwareEntity {
     @Override
     public boolean damage(DamageSource source, float amount) {
         if (!getWorld().isClient && getState() == BREACHED && getHealth() - amount <= getMaxHealth() * 0.2f && hasCell) { recontain(); return false; }
-        if (getState() == CONTAINED || getState() == ARRIVING) return source.isOf(net.minecraft.entity.damage.DamageTypes.GENERIC_KILL) && super.damage(source, amount);
+        if ((getState() == CONTAINED || getState() == ARRIVING) && !dueling) return source.isOf(net.minecraft.entity.damage.DamageTypes.GENERIC_KILL) && super.damage(source, amount);
         return super.damage(source, amount);
     }
 
@@ -256,7 +259,7 @@ public class ScpEntity extends PathAwareEntity {
     public void writeCustomDataToNbt(NbtCompound n) {
         super.writeCustomDataToNbt(n);
         n.putInt("kind", getKind()); n.putInt("state", getState()); n.putInt("scale", dataTracker.get(SCALE)); n.putInt("cls", getCls());
-        n.putInt("code", code); n.putInt("cellIdx", cellIndex); n.putBoolean("hasCell", hasCell); n.putDouble("cx", cx); n.putDouble("cy", cy); n.putDouble("cz", cz);
+        n.putInt("code", code); n.putInt("cellIdx", cellIndex); n.putBoolean("dueling", dueling); n.putBoolean("hasCell", hasCell); n.putDouble("cx", cx); n.putDouble("cy", cy); n.putDouble("cz", cz);
         n.putBoolean("hasCam", hasCamera); n.putInt("camx", camera.getX()); n.putInt("camy", camera.getY()); n.putInt("camz", camera.getZ());
         n.putBoolean("hasLift", hasLift); n.putDouble("ltx", ltx); n.putDouble("lty", lty); n.putDouble("ltz", ltz); n.putDouble("lbx", lbx); n.putDouble("lby", lby); n.putDouble("lbz", lbz);
     }
@@ -266,7 +269,7 @@ public class ScpEntity extends PathAwareEntity {
         super.readCustomDataFromNbt(n);
         dataTracker.set(KIND, n.getInt("kind")); dataTracker.set(STATE, n.getInt("state"));
         dataTracker.set(SCALE, n.getInt("scale") == 0 ? 100 : n.getInt("scale")); dataTracker.set(CLS, n.getInt("cls"));
-        code = n.getInt("code"); cellIndex = n.contains("cellIdx") ? n.getInt("cellIdx") : -1;
+        code = n.getInt("code"); cellIndex = n.contains("cellIdx") ? n.getInt("cellIdx") : -1; dueling = n.getBoolean("dueling");
         hasCell = n.getBoolean("hasCell"); cx = n.getDouble("cx"); cy = n.getDouble("cy"); cz = n.getDouble("cz");
         hasCamera = n.getBoolean("hasCam"); camera = new BlockPos(n.getInt("camx"), n.getInt("camy"), n.getInt("camz"));
         hasLift = n.getBoolean("hasLift"); ltx = n.getDouble("ltx"); lty = n.getDouble("lty"); ltz = n.getDouble("ltz"); lbx = n.getDouble("lbx"); lby = n.getDouble("lby"); lbz = n.getDouble("lbz");
