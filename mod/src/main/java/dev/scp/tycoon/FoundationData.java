@@ -123,6 +123,10 @@ public class FoundationData {
                     log("О5 одобрил контролируемое столкновение: " + nameOf(cells[first] - 1) + " против " + nameOf(cells[second] - 1) + ".");
                 } else log("Для испытания нужны две разные аномалии, находящиеся в камерах.");
             }
+            case 26 -> {
+                if (staffNeeds >= 90) log("Запасы персонала полны.");
+                else if (pay(18_000)) { staffNeeds = Math.min(100, staffNeeds + 55); morale = Math.min(100, morale + 8); log("На склад доставлены продукты, медикаменты и средства отдыха. Снабжение " + staffNeeds + "%."); }
+            }
             default -> { }
         }
     }
@@ -331,7 +335,7 @@ public class FoundationData {
         day++;
         updateCampaign();
         staffNeeds = Math.max(0, staffNeeds - Math.max(1, staff() / 2));
-        if (has(9)) staffNeeds = Math.min(100, staffNeeds + 14);
+        if (staffNeeds < 0) staffNeeds = 0;
         if (staffNeeds < 35) morale = Math.max(0, morale - 5);
         else if (staffNeeds > 80) morale = Math.min(100, morale + 2);
         lastIncome = income(); lastUpkeep = upkeep();
