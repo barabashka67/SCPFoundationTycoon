@@ -182,7 +182,7 @@ public class ScpEntity extends PathAwareEntity {
 
     @Override
     public boolean damage(DamageSource source, float amount) {
-        if (!getWorld().isClient && getState() == BREACHED && getHealth() - amount <= getMaxHealth() * 0.2f && hasCell) { recontain(); return false; }
+        if (!getWorld().isClient && !dueling && getState() == BREACHED && getHealth() - amount <= getMaxHealth() * 0.2f && hasCell) { recontain(); return false; }
         if ((getState() == CONTAINED || getState() == ARRIVING) && !dueling) return source.isOf(net.minecraft.entity.damage.DamageTypes.GENERIC_KILL) && super.damage(source, amount);
         return super.damage(source, amount);
     }
