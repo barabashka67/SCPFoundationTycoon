@@ -31,7 +31,9 @@ jobs:
       - name: Build Fabric mod
         shell: pwsh
         working-directory: mod
-        run: gradle build --no-daemon
+        run: |
+          gradle build --no-daemon --stacktrace --info 2>&1 | Tee-Object -FilePath ..\\build-mod.log
+          if ($LASTEXITCODE -ne 0) { throw 'Fabric mod build failed. See build-mod.log artifact.' }
       - name: Embed mod in launcher
         shell: pwsh
         run: |
@@ -53,10 +55,12 @@ jobs:
         with:
           subject-path: dist/SCP-Foundation-Launcher-win-x64.zip
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: SCP-Foundation-Launcher
           path: |
             dist/SCP-Foundation-Launcher-win-x64.zip
             dist/SHA256SUMS.txt
             mod/build/libs/*.jar
-          if-no-files-found: error
+            build-mod.log
+          if-no-files-found: warn
