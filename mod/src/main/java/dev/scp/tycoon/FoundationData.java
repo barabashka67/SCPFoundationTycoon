@@ -33,6 +33,7 @@ public class FoundationData {
     public long doors;                            // бит 2*i и 2*i+1: шлюзы камеры i открыты
     public int outage, fire, riot;                // сколько «дней» ещё длится событие
     public int missionEnd, contractCls, contractCount, contractDeadline;
+    public int campaignStage, staffNeeds = 100, hiddenResearch;
     public long contractReward;
     public final List<String> customName = new ArrayList<>();
     public final List<int[]> custom = new ArrayList<>();
@@ -320,6 +321,11 @@ public class FoundationData {
     public void runCycle() {
         ThreadLocalRandom r = ThreadLocalRandom.current();
         day++;
+        updateCampaign();
+        staffNeeds = Math.max(0, staffNeeds - Math.max(1, staff() / 2));
+        if (has(9)) staffNeeds = Math.min(100, staffNeeds + 14);
+        if (staffNeeds < 35) morale = Math.max(0, morale - 5);
+        else if (staffNeeds > 80) morale = Math.min(100, morale + 2);
         lastIncome = income(); lastUpkeep = upkeep();
         money += lastIncome - lastUpkeep;
         if (money < 0) { money = 0; security = Math.max(0, security - 5); morale = Math.max(0, morale - 8); favor = Math.max(0, favor - 3); log("Бюджет исчерпан! Безопасность и мораль падают."); }
@@ -390,7 +396,35 @@ public class FoundationData {
         pending.add(new int[]{OP_EVENT, ev, 0});
     }
 
+    private void updateCampaign() {
+        if (sandbox) return;
+        switch (campaignStage) {
+            case 0 -> { if (has(0)) { campaignStage = 1; log("ДИРЕКТИВА О5-01: первый блок готов. Подготовьте персонал и Класс-D."); } }
+            case 1 -> { if (staff() >= 2 && dclass >= 6) { campaignStage = 2; money += 35_000; log("ЗАДАНИЕ ВЫПОЛНЕНО: персонал и Класс-D готовы. Награда $35K."); } }
+            case 2 -> { if (has(2) && anomalies() >= 1) { campaignStage = 3; research += 20; log("ОТЧЁТ О5: первый объект принят. +20 ОИ."); } }
+            case 3 -> { if (experiments >= 1) { campaignStage = 4; money += 80_000; favor = Math.min(100, favor + 5); log("ОПЕРАЦИЯ «ПЕРВЫЙ КОНТАКТ» завершена. +$80K и доверие О5."); } }
+            case 4 -> { if (has(6) && mtf > 0) { campaignStage = 5; hiddenResearch = 1; log("СЕКРЕТНОЕ ДЕЛО: О5 разрешил поиск закрытого сектора. Открыта ветка секретных исследований."); } }
+            case 5 -> { if (breaches > 0 && security >= 60) { campaignStage = 6; money += 150_000; log("ПРОВЕРКА ГОТОВНОСТИ пройдена. +$150K."); } }
+            case 6 -> { if (level >= 5 && anomalies() >= 4) { campaignStage = 7; research += 100; log("ГЛАВА I ЗАВЕРШЕНА: Фонд стал региональным центром. +100 ОИ."); } }
+            default -> { }
+        }
+    }
+
+    public String campaignObjective() {
+        return switch (campaignStage) {
+            case 0 -> "Директива О5-01: постройте Блок Класса-D.";
+            case 1 -> "Подготовка: наймите 2 сотрудников и доставьте 6 заключённых.";
+            case 2 -> "Первое содержание: постройте Содержание I и примите SCP.";
+            case 3 -> "Первый контакт: проведите полноценный опыт с Классом-D.";
+            case 4 -> "Защита объекта: постройте базу МОГ и наймите отряд.";
+            case 5 -> "Проверка кризисом: переживите прорыв и доведите безопасность до 60%.";
+            case 6 -> "Расширение: достигните 5 уровня и содержите 4 аномалии.";
+            default -> "Глава I завершена. Продолжайте развитие и ожидайте директив О5.";
+        };
+    }
+
     public String nextStep() {
+        if (!sandbox) return campaignObjective();
         if (!has(0)) return "Шаг 1: Консоль → Постройки → Блок Класса-D (бесплатно).";
         if ((starter & 1) == 0) return "Шаг 2: Персонал → заказать Класс-D вертолётом (бесплатно).";
         if (staff() < 2) return "Шаг 3: Персонал → наймите двух учёных (бесплатно).";
@@ -413,6 +447,7 @@ public class FoundationData {
         n.putInt("bx", baseX); n.putInt("by", baseY); n.putInt("bz", baseZ);
         n.putIntArray("cells", cells); n.putIntArray("cellStat", cellStat); n.putLong("doors", doors);
         n.putInt("outage", outage); n.putInt("fire", fire); n.putInt("riot", riot);
+        n.putInt("campaignStage", campaignStage); n.putInt("staffNeeds", staffNeeds); n.putInt("hiddenResearch", hiddenResearch);
         n.putInt("missionEnd", missionEnd); n.putInt("cCls", contractCls); n.putInt("cCount", contractCount); n.putInt("cDead", contractDeadline); n.putLong("cReward", contractReward);
         NbtList cn = new NbtList(); for (String s : customName) cn.add(NbtString.of(s)); n.put("cn", cn);
         NbtList cd = new NbtList(); for (int[] c : custom) cd.add(new NbtIntArray(c)); n.put("cd", cd);
@@ -435,6 +470,7 @@ public class FoundationData {
         int[] c = n.getIntArray("cells"); System.arraycopy(c, 0, d.cells, 0, Math.min(c.length, MAX_CELLS));
         int[] cs = n.getIntArray("cellStat"); System.arraycopy(cs, 0, d.cellStat, 0, Math.min(cs.length, MAX_CELLS));
         d.doors = n.getLong("doors"); d.outage = n.getInt("outage"); d.fire = n.getInt("fire"); d.riot = n.getInt("riot");
+        d.campaignStage = n.getInt("campaignStage"); d.staffNeeds = n.contains("staffNeeds") ? n.getInt("staffNeeds") : 100; d.hiddenResearch = n.getInt("hiddenResearch");
         d.missionEnd = n.getInt("missionEnd"); d.contractCls = n.getInt("cCls"); d.contractCount = n.getInt("cCount");
         d.contractDeadline = n.getInt("cDead"); d.contractReward = n.getLong("cReward");
         NbtList cn = n.getList("cn", NbtElement.STRING_TYPE); for (int i = 0; i < cn.size(); i++) d.customName.add(cn.getString(i));
