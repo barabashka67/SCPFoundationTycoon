@@ -1,0 +1,97 @@
+package dev.scp.tycoon.client;
+
+import dev.scp.tycoon.ScpTycoon;
+import dev.scp.tycoon.entity.HelicopterEntity;
+import dev.scp.tycoon.entity.ScpEntity;
+import dev.scp.tycoon.entity.StaffEntity;
+import net.minecraft.client.model.*;
+import net.minecraft.client.render.OverlayTexture;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.entity.EntityRenderer;
+import net.minecraft.client.render.entity.EntityRendererFactory;
+import net.minecraft.client.render.entity.MobEntityRenderer;
+import net.minecraft.client.render.entity.model.BipedEntityModel;
+import net.minecraft.client.render.entity.model.EntityModelLayer;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.RotationAxis;
+
+public final class Renderers {
+    public static final EntityModelLayer BIPED = new EntityModelLayer(ScpTycoon.id("biped"), "main");
+    public static final EntityModelLayer SCP = new EntityModelLayer(ScpTycoon.id("scp"), "main");
+    public static final EntityModelLayer HELI = new EntityModelLayer(ScpTycoon.id("helicopter"), "main");
+    private static final String[] ROLES = {"scientist", "guard", "dclass", "mtf", "engineer", "builder"};
+
+    private Renderers() { }
+
+    public static TexturedModelData bipedData() {
+        return TexturedModelData.of(BipedEntityModel.getModelData(Dilation.NONE, 0f), 64, 32);
+    }
+
+    /** Гуманоид + дополнительные части (клюв, уши, рога, хвост…), которые включаются для нужных аномалий. */
+    public static TexturedModelData scpData() {
+        ModelData md = BipedEntityModel.getModelData(Dilation.NONE, 0f);
+        ModelPartData head = md.getRoot().getChild("head"), body = md.getRoot().getChild("body");
+        head.addChild("beak", ModelPartBuilder.create().uv(8, 8).cuboid(-1, -3, -8, 2, 3, 4), ModelTransform.NONE);
+        head.addChild("ears", ModelPartBuilder.create().uv(8, 8).cuboid(-5, -10, -1, 2, 2, 1).uv(8, 8).cuboid(3, -10, -1, 2, 2, 1), ModelTransform.NONE);
+        head.addChild("crest", ModelPartBuilder.create().uv(8, 8).cuboid(-1, -11, -3, 2, 3, 6).uv(8, 8).cuboid(-5, -9, -4, 1, 2, 2).uv(8, 8).cuboid(4, -9, -4, 1, 2, 2), ModelTransform.NONE);
+        head.addChild("jaw", ModelPartBuilder.create().uv(8, 8).cuboid(-3, -3, -10, 6, 3, 6).uv(20, 20).cuboid(-3, 0, -10, 6, 2, 6), ModelTransform.NONE);
+        head.addChild("stalks", ModelPartBuilder.create().uv(8, 8).cuboid(-6, -13, -1, 1, 5, 1).uv(8, 8).cuboid(5, -13, -1, 1, 5, 1).uv(8, 8).cuboid(-7, -15, -2, 3, 3, 3).uv(8, 8).cuboid(4, -15, -2, 3, 3, 3), ModelTransform.NONE);
+        body.addChild("tail", ModelPartBuilder.create().uv(20, 20).cuboid(-2, 8, 2, 4, 4, 8).uv(20, 20).cuboid(-1, 9, 10, 2, 2, 8), ModelTransform.NONE);
+        body.addChild("spines", ModelPartBuilder.create().uv(20, 20).cuboid(-1, -1, 2, 2, 3, 2).uv(20, 20).cuboid(-1, 3, 2, 2, 3, 2).uv(20, 20).cuboid(-1, 7, 2, 2, 3, 2), ModelTransform.NONE);
+        return TexturedModelData.of(md, 64, 32);
+    }
+
+    public static TexturedModelData heliData() {
+        ModelData md = new ModelData(); ModelPartData root = md.getRoot();
+        ModelPartData h = root.addChild("heli", ModelPartBuilder.create(), ModelTransform.pivot(0, 24, 0));
+        h.addChild("body", ModelPartBuilder.create().uv(0, 0).cuboid(-12, -26, -22, 24, 18, 40), ModelTransform.NONE);
+        h.addChild("nose", ModelPartBuilder.create().uv(0, 60).cuboid(-9, -22, -30, 18, 12, 8), ModelTransform.NONE);
+        h.addChild("tail", ModelPartBuilder.create().uv(0, 90).cuboid(-3, -24, 18, 6, 8, 36), ModelTransform.NONE);
+        h.addChild("fin", ModelPartBuilder.create().uv(60, 90).cuboid(-1, -36, 48, 2, 14, 8), ModelTransform.NONE);
+        h.addChild("skidL", ModelPartBuilder.create().uv(60, 60).cuboid(-14, -2, -20, 3, 2, 36), ModelTransform.NONE);
+        h.addChild("skidR", ModelPartBuilder.create().uv(60, 60).cuboid(11, -2, -20, 3, 2, 36), ModelTransform.NONE);
+        h.addChild("mast", ModelPartBuilder.create().uv(60, 0).cuboid(-2, -32, -2, 4, 6, 4), ModelTransform.NONE);
+        ModelPartData rotor = h.addChild("rotor", ModelPartBuilder.create().uv(0, 120).cuboid(-60, -33, -3, 120, 1, 6).uv(0, 120).cuboid(-3, -33, -60, 6, 1, 120), ModelTransform.NONE);
+        h.addChild("tailRotor", ModelPartBuilder.create().uv(0, 120).cuboid(-1, -34, 53, 2, 14, 1).uv(0, 120).cuboid(-7, -28, 53, 14, 2, 1), ModelTransform.NONE);
+        return TexturedModelData.of(md, 128, 128);
+    }
+
+    public static class ScpRenderer extends MobEntityRenderer<ScpEntity, ScpModel> {
+        public ScpRenderer(EntityRendererFactory.Context ctx) { super(ctx, new ScpModel(ctx.getPart(SCP)), 0.5f); }
+        @Override public Identifier getTexture(ScpEntity e) { return ScpTycoon.id("textures/entity/" + e.base().key + ".png"); }
+        @Override protected void scale(ScpEntity e, MatrixStack m, float d) { float s = e.getScalePct(); m.scale(s, s, s); }
+    }
+
+    public static class StaffRenderer extends MobEntityRenderer<StaffEntity, BipedEntityModel<StaffEntity>> {
+        public StaffRenderer(EntityRendererFactory.Context ctx) { super(ctx, new BipedEntityModel<>(ctx.getPart(BIPED)), 0.4f); }
+        @Override public Identifier getTexture(StaffEntity e) { return ScpTycoon.id("textures/entity/" + ROLES[Math.floorMod(e.getRole(), ROLES.length)] + ".png"); }
+    }
+
+    public static class HeliRenderer extends EntityRenderer<HelicopterEntity> {
+        private final ModelPart root;
+        private static final Identifier TEX = ScpTycoon.id("textures/entity/helicopter.png");
+
+        public HeliRenderer(EntityRendererFactory.Context ctx) { super(ctx); this.root = ctx.getPart(HELI); this.shadowRadius = 1.5f; }
+
+        @Override public Identifier getTexture(HelicopterEntity e) { return TEX; }
+
+        @Override
+        public void render(HelicopterEntity e, float yaw, float tickDelta, MatrixStack m, VertexConsumerProvider vc, int light) {
+            m.push();
+            m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180f - yaw));
+            m.scale(-1f, -1f, 1f);
+            m.scale(1.4f, 1.4f, 1.4f);
+            m.translate(0, -1.501f, 0);
+            ModelPart heli = root.getChild("heli");
+            heli.getChild("rotor").yaw = (e.age + tickDelta) * 1.6f;
+            heli.getChild("tailRotor").roll = (e.age + tickDelta) * 1.9f;
+            VertexConsumer c = vc.getBuffer(RenderLayer.getEntityCutoutNoCull(TEX));
+            root.render(m, c, light, OverlayTexture.DEFAULT_UV, 1f, 1f, 1f, 1f);
+            m.pop();
+            super.render(e, yaw, tickDelta, m, vc, light);
+        }
+    }
+}
