@@ -173,6 +173,7 @@ public class FoundationData {
         if (has(idx)) { log("«" + s.name + "» уже построен."); return; }
         if ((building & (1 << idx)) != 0) { log("«" + s.name + "» уже строится."); return; }
         if (!tierOk(s.tier, "«" + s.name + "»")) return;
+        if (idx == 13 && hiddenResearch <= 0) { log("Архив О5 закрыт. Сначала выполните сюжетную директиву и найдите ключ допуска."); return; }
         boolean fr = (idx == 0 && free(1)) || (idx == 2 && free(2));
         if (!fr && !pay(s.cost)) return;
         building |= 1 << idx; pending.add(new int[]{OP_BUILD, idx, 0});
@@ -336,6 +337,8 @@ public class FoundationData {
         updateCampaign();
         staffNeeds = Math.max(0, staffNeeds - Math.max(1, staff() / 2));
         if (staffNeeds < 0) staffNeeds = 0;
+        if (has(9)) staffNeeds = Math.min(100, staffNeeds + 14);
+        if (has(12)) staffNeeds = Math.min(100, staffNeeds + 5);
         if (staffNeeds < 35) morale = Math.max(0, morale - 5);
         else if (staffNeeds > 80) morale = Math.min(100, morale + 2);
         lastIncome = income(); lastUpkeep = upkeep();
