@@ -13,25 +13,15 @@ import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.TitleScreen;
-import net.minecraft.client.gui.screen.world.CreateWorldScreen;
-import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.widget.ClickableWidget;
-import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.network.PacketByteBuf;
-import net.minecraft.text.TextContent;
-import net.minecraft.text.TranslatableTextContent;
 import org.lwjgl.glfw.GLFW;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
 
 public class ScpTycoonClient implements ClientModInitializer {
-    private static final String WORLD = "SCP Foundation";
     private static KeyBinding openKey;
-    private static int stage = 0, wait = 0;
-    private static boolean done = false, nameSet = false;
     private static float hudT = 0f;
 
     @Override
@@ -95,21 +85,9 @@ public class ScpTycoonClient implements ClientModInitializer {
             ctx.getMatrices().pop();
         });
 
-        // Блокируем «чужие» режимы на титульном экране: мультиплеер и Realms
         ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
-            if (!(screen instanceof TitleScreen)) return;
-            for (ClickableWidget b : Screens.getButtons(screen)) {
-                TextContent c = b.getMessage().getContent();
-                if (c instanceof TranslatableTextContent t) {
-                    String k = t.getKey();
-                    if (k.equals("menu.multiplayer") || k.equals("menu.online")) { b.visible = false; b.active = false; }
-                }
-            }
+            if (screen instanceof TitleScreen) client.setScreen(new FoundationTitleScreen());
         });
-    }
-
-    private static boolean isKey(ClickableWidget w, String key) {
-        return w.getMessage().getContent() instanceof TranslatableTextContent t && t.getKey().equals(key);
     }
 
     private static void tick(MinecraftClient mc) {
@@ -118,38 +96,6 @@ public class ScpTycoonClient implements ClientModInitializer {
                 PacketByteBuf buf = PacketByteBufs.create();
                 buf.writeInt(0);
                 ClientPlayNetworking.send(Net.OPEN, buf);
-            }
-        }
-        if (done) return;
-        if (!UiConfig.autoJoin) { done = true; return; }
-        Screen s = mc.currentScreen;
-
-        if (stage == 0) {
-            if (s instanceof TitleScreen) {
-                if (++wait < 20) return;
-                Path save = mc.runDirectory.toPath().resolve("saves").resolve(WORLD);
-                if (Files.isDirectory(save)) {
-                    done = true;
-                    mc.createIntegratedServerLoader().start(s, WORLD); // мир уже есть — заходим
-                } else {
-                    stage = 1; wait = 0;
-                    CreateWorldScreen.create(mc, s);                   // мира нет — создаём автоматически
-                }
-            }
-        } else if (stage == 1 && s instanceof CreateWorldScreen) {
-            if (++wait < 10) return;
-            if (!nameSet) {
-                for (ClickableWidget w : Screens.getButtons(s)) {
-                    if (w instanceof TextFieldWidget tf) { tf.setText(WORLD); nameSet = true; break; }
-                }
-                return;
-            }
-            for (ClickableWidget w : Screens.getButtons(s)) {
-                if (w instanceof ButtonWidget bw && isKey(bw, "selectWorld.create") && bw.active) {
-                    done = true;
-                    bw.onPress();
-                    return;
-                }
             }
         }
     }
