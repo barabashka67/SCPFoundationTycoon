@@ -23,7 +23,7 @@ public class ScpTycoon implements ModInitializer {
 
         // Экономический цикл
         ServerTickEvents.END_SERVER_TICK.register(server -> {
-            Scheduler.tick(); Experiment.tickAll(server); Events.tick(server);
+            Scheduler.tick(); Experiment.tickAll(server); Events.tick(server); BattleManager.tick(server);
             if (server.getTicks() % FoundationData.CYCLE_TICKS != 0) return;
             FoundationState st = FoundationState.get(server);
             for (ServerPlayerEntity p : server.getPlayerManager().getPlayerList()) {
