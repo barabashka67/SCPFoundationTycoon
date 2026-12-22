@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "scptycoon:block/steel_plate",
+    "side": "scptycoon:block/lift_pad"
+  }
+}
