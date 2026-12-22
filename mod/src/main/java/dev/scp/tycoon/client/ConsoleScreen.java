@@ -69,6 +69,7 @@ public class ConsoleScreen extends Screen {
                 items.add(new Item("Охрана +5%  " + k(d.securityCost()), "Меньше шанс прорыва содержания.", 3, 0));
                 items.add(new Item("Маяк содержания  $20K", "ПКМ по дикой аномалии: группа захвата отвезёт её в камеру.", 10, 0));
                 items.add(new Item("Камера наблюдения  $5K", "Ставится в камеру. Без неё SCP-173 прорывается!", 11, 0));
+                items.add(new Item("Запасы персонала  $18K", "Еда, медикаменты и отдых. Восстанавливает снабжение и мораль.", 26, 0));
             }
             case 2 -> {
                 for (int i = 0; i < Structures.SECS.length; i++) {
@@ -143,6 +144,13 @@ public class ConsoleScreen extends Screen {
             {"Блокировка камеры", "Закрыть оба шлюза.", "22", String.valueOf(selCell)},
             {"Починить камеру наблюдения", "Восстанавливает разбитую камеру в этой камере.", "24", String.valueOf(selCell)},
         };
+        if (occ.size() > 1) {
+            int nextCell = occ.get((occ.indexOf(selCell) + 1) % occ.size());
+            addDrawableChild(ButtonWidget.builder(Text.literal("Начать бой: " + (selCell + 1) + " vs " + (nextCell + 1)),
+                b -> send(25, selCell * FoundationData.MAX_CELLS + nextCell))
+                .dimensions(px + 112, py + 246, 340, 19)
+                .tooltip(Tooltip.of(Text.literal("О5 закрывает шлюзы, запускает постановочную сцену, затем SCP сражаются в арене."))).build());
+        }
         for (int i = 0; i < btn.length; i++) {
             final int ii = i;
             addDrawableChild(ButtonWidget.builder(Text.literal(btn[i][0]), b -> send(Integer.parseInt(btn[ii][2]), Integer.parseInt(btn[ii][3])))
@@ -196,8 +204,8 @@ public class ConsoleScreen extends Screen {
                 line(c, 3, "Штат: " + d.staff() + "/" + d.maxStaff() + "  Класс-D: " + d.dclass + "/" + d.maxDClass() + "  МОГ: " + d.mtf + "/" + d.maxMtf(), 0xDDDDDD);
                 line(c, 4, "Охрана: " + d.guards() + "  Безопасность: " + d.security + "%  Секретность: " + d.secrecy + "%", 0xDDDDDD);
                 line(c, 5, "Аномалии: " + d.countCls(0) + " Safe / " + d.countCls(1) + " Euclid / " + d.countCls(2) + " Keter  (" + d.anomalies() + "/" + d.capacity() + ")", 0xFFD25A);
-                line(c, 6, "ОИ: " + d.research + "  Доверие О5: " + d.favor + "%  Мораль: " + d.morale + "%  Дисциплина: " + d.discipline + "%", d.favor < 20 ? 0xFF5555 : 0x6FB6FF);
-                line(c, 7, "Прорывов: " + d.breaches + "  Потери Класса-D: " + d.dclassDead + "  Опытов: " + d.experiments, 0xAAAAAA);
+                line(c, 6, "ОИ: " + d.research + "  О5: " + d.favor + "%  Мораль: " + d.morale + "%  Снабжение: " + d.staffNeeds + "%", d.favor < 20 ? 0xFF5555 : 0x6FB6FF);
+                line(c, 7, "Кампания: " + d.campaignStage + "/7  •  Прорывов: " + d.breaches + "  Потери D: " + d.dclassDead, 0xAAAAAA);
                 if (d.outage > 0) line(c, 8, "БЛЭКАУТ: ещё " + d.outage + " дн.", 0xFF5555); else if (d.riot > 0) line(c, 8, "БУНТ КЛАССА-D: ещё " + d.riot + " дн.", 0xFF5555); else if (d.fire > 0) line(c, 8, "ПОЖАР: ещё " + d.fire + " дн.", 0xFFAA00);
                 c.drawText(textRenderer, textRenderer.trimToWidth(d.nextStep(), 340), px + 112, py + 150, 0xFFE08A, false);
                 c.drawText(textRenderer, "Лифт на базе: ПКМ по площадке. K — это меню везде.", px + 112, py + 166, 0x888888, false);
