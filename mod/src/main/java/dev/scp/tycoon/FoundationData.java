@@ -17,7 +17,7 @@ public class FoundationData {
 
     // операции для мира (не сохраняются): {тип, a, b}
     public static final int OP_HELI = 1, OP_BUILD = 2, OP_SCP = 3, OP_NPC = 4, OP_REMOVE_NPC = 5, OP_BREACH = 6, OP_REBUILD = 7, OP_ITEM = 8,
-            OP_EXPERIMENT = 9, OP_EVENT = 10, OP_DOORS = 11, OP_CAMERA = 12;
+            OP_EXPERIMENT = 9, OP_EVENT = 10, OP_DOORS = 11, OP_CAMERA = 12, OP_BATTLE = 13;
     public static final int EV_BLACKOUT = 1, EV_FIRE = 2, EV_RIOT = 3, EV_INSPECT = 4, EV_CAMERA = 5;
     public final transient List<int[]> pending = new ArrayList<>();
 
