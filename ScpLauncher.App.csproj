@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>12</LangVersion>
+    <AssemblyName>SCP-Foundation-Launcher</AssemblyName>
+    <RootNamespace>ScpLauncher.App</RootNamespace>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Метаданные: подписанные/описанные сборки реже вызывают ложные срабатывания антивирусов -->
+    <Company>SCP Foundation Tycoon</Company>
+    <Product>SCP: Foundation Tycoon Launcher</Product>
+    <Description>Лаунчер игры SCP: Foundation Tycoon (Minecraft 1.20.1, Fabric)</Description>
+    <Copyright>© SCP Foundation Tycoon</Copyright>
+    <Version>2.0.0</Version>
+    <FileVersion>2.0.0.0</FileVersion>
+    <Deterministic>true</Deterministic>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Core\ScpLauncher.Core.csproj" />
+    <Resource Include="Assets\logo.png" />
+    <EmbeddedResource Include="Resources\mod.jar" LogicalName="mod.jar" Condition="Exists('Resources\mod.jar')" />
+  </ItemGroup>
+</Project>
