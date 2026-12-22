@@ -1,12 +1,10 @@
-name: SCP Foundation Tycoon Build
+name: SCP Foundation Tycoon — готовый лаунчер
 on:
   push:
     branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
-  id-token: write
-  attestations: write
 jobs:
   build:
     runs-on: windows-latest
@@ -33,36 +31,34 @@ jobs:
       - name: Build Fabric mod
         shell: pwsh
         working-directory: mod
-        run: |
-          gradle build --no-daemon --stacktrace --info 2>&1 | Tee-Object -FilePath ..\\build-mod.log
-          if ($LASTEXITCODE -ne 0) { throw 'Fabric mod build failed. See build-mod.log artifact.' }
-      - name: Embed mod in launcher
+        run: gradle build --no-daemon
+      - name: Embed built mod into launcher
         shell: pwsh
         run: |
           $jar = Get-ChildItem mod/build/libs/scp-foundation-tycoon-*.jar |
             Where-Object { $_.Name -notmatch '(sources|dev)' } |
             Sort-Object Length -Descending |
             Select-Object -First 1
-          if (-not $jar) { throw 'Built mod JAR was not found.' }
+          if (-not $jar) { throw 'Built production mod JAR was not found.' }
+          New-Item -ItemType Directory -Force launcher-cs/App/Resources | Out-Null
           Copy-Item $jar.FullName launcher-cs/App/Resources/mod.jar -Force
-      - name: Build Windows launcher
-        shell: pwsh
-        run: dotnet publish launcher-cs/App/ScpLauncher.App.csproj -c Release -r win-x64 --self-contained true -o dist/SCP-Foundation-Launcher
-      - name: Package and checksum
+          if ((Get-Item launcher-cs/App/Resources/mod.jar).Length -lt 10000) { throw 'Embedded mod JAR is unexpectedly small.' }
+      - name: Publish single-file Windows launcher
         shell: pwsh
         run: |
-          Compress-Archive -Path dist/SCP-Foundation-Launcher/* -DestinationPath dist/SCP-Foundation-Launcher-win-x64.zip -Force
-          (Get-FileHash dist/SCP-Foundation-Launcher-win-x64.zip -Algorithm SHA256).Hash + '  SCP-Foundation-Launcher-win-x64.zip' | Out-File dist/SHA256SUMS.txt -Encoding ascii
-      - uses: actions/attest-build-provenance@v1
+          dotnet publish launcher-cs/App/ScpLauncher.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=None -p:DebugSymbols=false -o dist
+          $exe = 'dist/SCP-Foundation-Launcher.exe'
+          if (!(Test-Path $exe)) { throw 'Final launcher EXE was not produced.' }
+          if ((Get-Item $exe).Length -lt 50000000) { throw 'Final launcher EXE is too small; bundled runtime or resources may be missing.' }
+      - name: Verify final package
+        shell: pwsh
+        run: |
+          $exe = Get-Item 'dist/SCP-Foundation-Launcher.exe'
+          Write-Host "READY: $($exe.FullName) ($($exe.Length) bytes)"
+      - name: Upload ONLY the ready launcher
+        uses: actions/upload-artifact@v4
         with:
-          subject-path: dist/SCP-Foundation-Launcher-win-x64.zip
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: SCP-Foundation-Launcher
-          path: |
-            dist/SCP-Foundation-Launcher-win-x64.zip
-            dist/SHA256SUMS.txt
-            mod/build/libs/*.jar
-            build-mod.log
-          if-no-files-found: warn
+          name: SCP-Foundation-Tycoon-Launcher-Windows-x64
+          path: dist/SCP-Foundation-Launcher.exe
+          if-no-files-found: error
+          compression-level: 0
