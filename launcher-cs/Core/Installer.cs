@@ -81,8 +81,10 @@ public sealed class Installer
         {
             var d = LaunchBuilder.LibDownload(root, lib);
             if (d != null) libs.Add(d.Value);
+            var native = LaunchBuilder.NativeDownload(root, lib);
+            if (native != null) libs.Add(native.Value);
         }
-        await Dl.ManyAsync(http, libs, "Библиотеки", prog, 0.05, 0.35, ct);
+        await Dl.ManyAsync(http, libs, "Библиотеки и системные модули", prog, 0.05, 0.35, ct);
 
         // 5. Ресурсы
         var ai = vanilla["assetIndex"]!;
@@ -95,7 +97,7 @@ public sealed class Installer
         {
             string hash = kv.Value!["hash"]!.GetValue<string>(); long size = kv.Value["size"]!.GetValue<long>();
             string sub = hash[..2];
-            assets.Add((AssetsUrl + sub + "/" + hash, Path.Combine(root, "assets", "objects", sub, hash), size, null));
+            assets.Add((AssetsUrl + sub + "/" + hash, Path.Combine(root, "assets", "objects", sub, hash), size, hash));
         }
         await Dl.ManyAsync(http, assets, "Ресурсы игры", prog, 0.35, 0.80, ct);
 
