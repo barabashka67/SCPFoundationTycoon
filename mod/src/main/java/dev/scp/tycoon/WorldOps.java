@@ -100,6 +100,7 @@ public final class WorldOps {
                 case FoundationData.OP_EVENT -> { if (d.baseBuilt) Events.apply(w, p, d, op[1]); }
                 case FoundationData.OP_DOORS -> { if (d.baseBuilt) syncDoors(w, d); }
                 case FoundationData.OP_CAMERA -> { if (d.baseBuilt) Events.repairCamera(w, d, op[1]); }
+                case FoundationData.OP_BATTLE -> { if (d.baseBuilt) BattleManager.start(w, d, p.getUuid(), op[1], op[2]); }
                 default -> { }
             }
         }
