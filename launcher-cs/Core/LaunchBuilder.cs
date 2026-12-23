@@ -134,7 +134,7 @@ public static class LaunchBuilder
             WorkingDirectory = root, UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = false,
         };
         psi.ArgumentList.Add($"-Xmx{o.RamMb}M");
-        psi.ArgumentList.Add($"-Xms{Math.Max(512, o.RamMb / 2)}M");
+        psi.ArgumentList.Add("-Xms512M");
         foreach (var a in Args(parent, "jvm", features, vars)) psi.ArgumentList.Add(a);
         if (!ReferenceEquals(parent, child)) foreach (var a in Args(child, "jvm", features, vars)) psi.ArgumentList.Add(a);
         if (!psi.ArgumentList.Any(a => a.StartsWith("-Djava.library.path"))) psi.ArgumentList.Add("-Djava.library.path=" + natives);
