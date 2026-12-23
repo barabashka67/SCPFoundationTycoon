@@ -12,7 +12,6 @@
     "main": ["dev.scp.tycoon.ScpTycoon"],
     "client": ["dev.scp.tycoon.client.ScpTycoonClient"]
   },
-  "mixins": ["scptycoon.mixins.json"],
   "depends": {
     "fabricloader": ">=0.15.11",
     "minecraft": "~1.20.1",
