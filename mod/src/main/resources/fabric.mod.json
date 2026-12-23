@@ -8,15 +8,7 @@
   "license": "All-Rights-Reserved",
   "icon": "assets/scptycoon/icon.png",
   "environment": "*",
-  "entrypoints": {
-    "main": ["dev.scp.tycoon.ScpTycoon"],
-    "client": ["dev.scp.tycoon.client.ScpTycoonClient"]
-  },
+  "entrypoints": { "main": ["dev.scp.tycoon.ScpTycoon"], "client": ["dev.scp.tycoon.client.ScpTycoonClient"] },
   "mixins": ["scptycoon.mixins.json"],
-  "depends": {
-    "fabricloader": ">=0.15.0",
-    "minecraft": "~1.20.1",
-    "java": ">=17",
-    "fabric-api": "*"
-  }
+  "depends": { "fabricloader": ">=0.16.0", "minecraft": "~1.21.1", "java": ">=21", "fabric-api": "*" }
 }
