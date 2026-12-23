@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Text.Json.Nodes;
 
 namespace ScpLauncher.Core;
@@ -77,12 +78,22 @@ public sealed class Installer
 
         // 4. Библиотеки
         var libs = new List<(string url, string path, long size, string? sha1)>();
-        foreach (var lib in LaunchBuilder.MergedLibraries(vanilla, fabric))
+        var mergedLibraries = LaunchBuilder.MergedLibraries(vanilla, fabric).ToList();
+        foreach (var lib in mergedLibraries)
         {
             var d = LaunchBuilder.LibDownload(root, lib);
             if (d != null) libs.Add(d.Value);
+            string? classifier = NativeClassifier(lib);
+            var native = classifier == null ? null : lib["downloads"]?["classifiers"]?[classifier];
+            if (native != null)
+            {
+                string rel = native["path"]!.GetValue<string>();
+                libs.Add((native["url"]!.GetValue<string>(), Path.Combine(root, "libraries", rel.Replace('/', Path.DirectorySeparatorChar)),
+                    native["size"]?.GetValue<long>() ?? 0, native["sha1"]?.GetValue<string>()));
+            }
         }
         await Dl.ManyAsync(http, libs, "Библиотеки", prog, 0.05, 0.35, ct);
+        ExtractNatives(mergedLibraries, Path.Combine(root, "natives", fabricId!));
 
         // 5. Ресурсы
         var ai = vanilla["assetIndex"]!;
@@ -106,6 +117,45 @@ public sealed class Installer
         return (fabricId, java);
     }
 
+    private static string? NativeClassifier(JsonNode library)
+    {
+        if (!OperatingSystem.IsWindows()) return null;
+        string? template = library["natives"]?["windows"]?.GetValue<string>();
+        if (string.IsNullOrWhiteSpace(template)) return null;
+        string arch = System.Runtime.InteropServices.RuntimeInformation.OSArchitecture ==
+                      System.Runtime.InteropServices.Architecture.X86 ? "32" : "64";
+        return template.Replace("${arch}", arch);
+    }
+
+    private void ExtractNatives(IEnumerable<JsonNode> libraries, string nativesDir)
+    {
+        if (Directory.Exists(nativesDir)) Directory.Delete(nativesDir, true);
+        Directory.CreateDirectory(nativesDir);
+        foreach (var library in libraries)
+        {
+            string? classifier = NativeClassifier(library);
+            var artifact = classifier == null ? null : library["downloads"]?["classifiers"]?[classifier];
+            if (artifact == null) continue;
+            string rel = artifact["path"]!.GetValue<string>();
+            string jar = Path.Combine(root, "libraries", rel.Replace('/', Path.DirectorySeparatorChar));
+            if (!File.Exists(jar)) throw new FileNotFoundException("Не найдена нативная библиотека Minecraft: " + rel, jar);
+            var excluded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (library["extract"]?["exclude"] is JsonArray excludes)
+                foreach (var item in excludes)
+                    if (item != null) excluded.Add(item.GetValue<string>().TrimEnd('/') + "/");
+            using var archive = ZipFile.OpenRead(jar);
+            foreach (var entry in archive.Entries)
+            {
+                if (string.IsNullOrEmpty(entry.Name) || excluded.Any(x => entry.FullName.StartsWith(x, StringComparison.OrdinalIgnoreCase))) continue;
+                string destination = Path.GetFullPath(Path.Combine(nativesDir, entry.FullName.Replace('/', Path.DirectorySeparatorChar)));
+                string prefix = Path.GetFullPath(nativesDir) + Path.DirectorySeparatorChar;
+                if (!destination.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException("Недопустимый путь в нативной библиотеке: " + entry.FullName);
+                Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+                entry.ExtractToFile(destination, true);
+            }
+        }
+    }
     private async Task<string> EnsureJavaAsync(string component, IProgress<Progress> prog, CancellationToken ct)
     {
         string platform = RuntimePlatform();
