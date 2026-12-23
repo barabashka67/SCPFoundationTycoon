@@ -160,7 +160,7 @@ public sealed class Installer
     {
         string platform = RuntimePlatform();
         string home = Path.Combine(root, "runtime", component, platform, component);
-        string exe = Path.Combine(home, "bin", OperatingSystem.IsWindows() ? "javaw.exe" : "java");
+        string exe = Path.Combine(home, "bin", OperatingSystem.IsWindows() ? "java.exe" : "java");
         if (File.Exists(exe) && File.Exists(Path.Combine(home, ".installed"))) return exe;
 
         prog.Report(new Progress("Загрузка Java…", 0.81));
