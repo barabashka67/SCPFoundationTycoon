@@ -1,4 +1,4 @@
-plugins { id 'fabric-loom' version '1.9-SNAPSHOT' }
+plugins { id 'fabric-loom' version '1.6-SNAPSHOT' }
 version = project.mod_version
 group = project.maven_group
 base { archivesName = project.archives_base_name }
@@ -13,5 +13,5 @@ processResources {
     inputs.property "version", project.version
     filesMatching("fabric.mod.json") { expand "version": project.version }
 }
-tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.release = 21 }
-java { toolchain { languageVersion = JavaLanguageVersion.of(21) }; withSourcesJar() }
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.release = 17 }
+java { toolchain { languageVersion = JavaLanguageVersion.of(17) }; withSourcesJar() }
