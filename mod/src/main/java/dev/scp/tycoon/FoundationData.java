@@ -486,7 +486,11 @@ public class FoundationData {
         pending.add(new int[]{OP_EVENT, ev, 0});
     }
 
-    public boolean starterDone() {\n        return has(0) && (starter & 1) != 0 && staff() >= 2 && has(2) && anomalies() > 0;\n    }\n\n    public String nextStep() {
+    public boolean starterDone() {
+        return has(0) && (starter & 1) != 0 && staff() >= 2 && has(2) && anomalies() > 0;
+    }
+
+    public String nextStep() {
         if (starterDone()) return objectiveText();
         if (!has(0)) return "Шаг 1: Консоль → Постройки → Блок Класса-D (бесплатно).";
         if ((starter & 1) == 0) return "Шаг 2: Персонал → заказать Класс-D вертолётом (бесплатно).";
