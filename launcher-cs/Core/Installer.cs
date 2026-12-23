@@ -106,7 +106,7 @@ public sealed class Installer
         {
             string hash = kv.Value!["hash"]!.GetValue<string>(); long size = kv.Value["size"]!.GetValue<long>();
             string sub = hash[..2];
-            assets.Add((AssetsUrl + sub + "/" + hash, Path.Combine(root, "assets", "objects", sub, hash), size, null));
+            assets.Add((AssetsUrl + sub + "/" + hash, Path.Combine(root, "assets", "objects", sub, hash), size, hash));
         }
         await Dl.ManyAsync(http, assets, "Ресурсы игры", prog, 0.35, 0.80, ct);
 
