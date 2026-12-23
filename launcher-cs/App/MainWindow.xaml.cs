@@ -448,15 +448,31 @@ public partial class MainWindow : Window
             cfg.WriteGameFiles();
             StatusTitle.Text = "Запуск…";
             var psi = LaunchBuilder.Build(root, vid, java, opt);
+            psi.RedirectStandardOutput = true;
+            psi.RedirectStandardError = true;
+            psi.CreateNoWindow = true;
             var proc = Process.Start(psi) ?? throw new InvalidOperationException("Не удалось запустить Java.");
-            StatusTitle.Text = "Игра запущена"; StatusSub.Text = "Закройте игру, чтобы вернуться."; Bar.Value = 1;
+            var stdoutTask = proc.StandardOutput.ReadToEndAsync();
+            var stderrTask = proc.StandardError.ReadToEndAsync();
+            StatusTitle.Text = "Игра запущена"; StatusSub.Text = "Ожидание окна Minecraft…"; Bar.Value = 1;
             var t0 = DateTime.Now; Hide();
             await proc.WaitForExitAsync();
+            string stdout = await stdoutTask;
+            string stderr = await stderrTask;
             cfg.Seconds += (int)(DateTime.Now - t0).TotalSeconds; cfg.Save(); RefreshProfile(); Show(); Activate();
             bool ok = proc.ExitCode == 0;
             StatusTitle.Text = ok ? "Готов к запуску" : "Игра завершилась с кодом " + proc.ExitCode;
             StatusTitle.Foreground = new SolidColorBrush(ok ? Color.FromRgb(76, 217, 138) : Color.FromRgb(255, 106, 94));
-            StatusSub.Text = ok ? "Мир создаётся в меню игры" : "Логи: «Настройки → Открыть логи»";
+            if (ok)
+            {
+                StatusSub.Text = "Мир создаётся в меню игры";
+            }
+            else
+            {
+                string details = CollectLaunchDiagnostics(root, proc.ExitCode, stdout, stderr);
+                StatusSub.Text = "Minecraft завершился сразу. Подробности сохранены в launcher-diagnostics.txt";
+                MessageBox.Show(details, "Почему Minecraft закрылся", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
         }
         catch (Exception ex)
         {
@@ -466,4 +482,30 @@ public partial class MainWindow : Window
         }
         finally { PlayBtn.IsEnabled = true; }
     }
+    private static string CollectLaunchDiagnostics(string root, int exitCode, string stdout, string stderr)
+    {
+        var parts = new List<string> { "Minecraft exit code: " + exitCode, "Java output:", stdout, "Java errors:", stderr };
+        string crashDir = Path.Combine(root, "crash-reports");
+        if (Directory.Exists(crashDir))
+        {
+            var latest = Directory.GetFiles(crashDir, "*.txt").OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();
+            if (latest != null)
+            {
+                parts.Add("Latest crash report (" + Path.GetFileName(latest) + "):");
+                parts.Add(File.ReadAllText(latest));
+            }
+        }
+        string latestLog = Path.Combine(root, "logs", "latest.log");
+        if (File.Exists(latestLog))
+        {
+            parts.Add("Latest Minecraft log (last 100 lines):");
+            parts.Add(string.Join(Environment.NewLine, File.ReadLines(latestLog).TakeLast(100)));
+        }
+        string report = string.Join(Environment.NewLine + Environment.NewLine, parts.Where(x => !string.IsNullOrWhiteSpace(x)));
+        if (report.Length > 14000) report = report[^14000..];
+        string reportPath = Path.Combine(root, "launcher-diagnostics.txt");
+        File.WriteAllText(reportPath, report);
+        return report + Environment.NewLine + Environment.NewLine + "Отчёт сохранён: " + reportPath;
+    }
+
 }
