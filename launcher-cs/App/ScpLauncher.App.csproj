@@ -9,7 +9,6 @@
     <AssemblyName>SCP-Foundation-Launcher</AssemblyName>
     <RootNamespace>ScpLauncher.App</RootNamespace>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
-    <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- Метаданные: подписанные/описанные сборки реже вызывают ложные срабатывания антивирусов -->
     <Company>SCP Foundation Tycoon</Company>
     <Product>SCP: Foundation Tycoon Launcher</Product>
