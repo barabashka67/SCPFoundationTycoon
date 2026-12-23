@@ -1,7 +1,6 @@
 package dev.scp.tycoon;
 
 import dev.scp.tycoon.block.TerminalBlock;
-import net.fabricmc.fabric.api.item.v1.FabricItemSettings;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.fabricmc.fabric.api.object.builder.v1.block.FabricBlockSettings;
 import net.minecraft.block.Block;
@@ -31,7 +30,7 @@ public final class ModBlocks {
 
     private static Block reg(String name, Block b) {
         Registry.register(Registries.BLOCK, ScpTycoon.id(name), b);
-        Registry.register(Registries.ITEM, ScpTycoon.id(name), new BlockItem(b, new FabricItemSettings()));
+        Registry.register(Registries.ITEM, ScpTycoon.id(name), new BlockItem(b, new net.minecraft.item.Item.Settings()));
         ALL.add(b);
         return b;
     }
@@ -51,7 +50,7 @@ public final class ModBlocks {
         CONTROL_PANEL = reg("control_panel", new TerminalBlock(metal(), 100));
         LIFT = reg("lift_pad", new dev.scp.tycoon.block.LiftBlock(metal()));
         SECURITY_CAMERA = reg("security_camera", new Block(metal().strength(1.5f, 6f)));
-        BEACON = Registry.register(Registries.ITEM, ScpTycoon.id("containment_beacon"), new dev.scp.tycoon.BeaconItem(new FabricItemSettings().maxCount(16)));
+        BEACON = Registry.register(Registries.ITEM, ScpTycoon.id("containment_beacon"), new dev.scp.tycoon.BeaconItem(new net.minecraft.item.Item.Settings().maxCount(16)));
 
         Registry.register(Registries.ITEM_GROUP, ScpTycoon.id("main"), FabricItemGroup.builder()
                 .icon(() -> new ItemStack(DIRECTOR_CONSOLE))
