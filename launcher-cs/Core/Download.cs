@@ -23,7 +23,12 @@ public static class Dl
 
     public static async Task FileAsync(HttpClient http, string url, string path, long size, string? sha1, CancellationToken ct)
     {
-        if (Ok(path, size)) return;
+        if (Ok(path, size))
+        {
+            if (sha1 == null) return;
+            string existingHash = Convert.ToHexString(SHA1.HashData(await File.ReadAllBytesAsync(path, ct))).ToLowerInvariant();
+            if (existingHash.Equals(sha1, StringComparison.OrdinalIgnoreCase)) return;
+        }
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         Exception? last = null;
         for (int attempt = 0; attempt < 3; attempt++)
