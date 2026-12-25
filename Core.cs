@@ -238,17 +238,35 @@ public sealed class Installer
         // 1. Ванильный json
         prog.Report(new Progress("Проверка версии Minecraft…", 0.01));
         string vanillaJson = VersionJsonPath(McVersion);
-        if (!File.Exists(vanillaJson))
+        JsonNode? vanilla = null;
+        if (File.Exists(vanillaJson))
+        {
+            try { vanilla = JsonNode.Parse(await File.ReadAllTextAsync(vanillaJson, ct)); }
+            catch { vanilla = null; }
+        }
+        if (vanilla == null)
         {
             var manifest = JsonNode.Parse(await http.GetStringAsync(ManifestUrl, ct))!;
             var entry = manifest["versions"]!.AsArray().First(v => v!["id"]!.GetValue<string>() == McVersion)!;
             await Dl.FileAsync(http, entry["url"]!.GetValue<string>(), vanillaJson, 0, entry["sha1"]?.GetValue<string>(), ct);
+            vanilla = JsonNode.Parse(await File.ReadAllTextAsync(vanillaJson, ct))
+                ?? throw new InvalidDataException("Сервер Mojang вернул некорректный version.json.");
         }
-        var vanilla = JsonNode.Parse(await File.ReadAllTextAsync(vanillaJson, ct))!;
 
-        // 2. Fabric
+        // 2. Fabric. Повреждённый или неподходящий профиль автоматически переустанавливается.
         string? fabricId = FindFabricId();
-        if (fabricId == null)
+        JsonNode? fabric = null;
+        if (fabricId != null)
+        {
+            try
+            {
+                fabric = JsonNode.Parse(await File.ReadAllTextAsync(VersionJsonPath(fabricId), ct));
+                if (fabric?["inheritsFrom"]?.GetValue<string>() != McVersion || fabric["mainClass"] == null)
+                    fabric = null;
+            }
+            catch { fabric = null; }
+        }
+        if (fabric == null)
         {
             prog.Report(new Progress("Загрузка Fabric…", 0.03));
             var loaders = JsonNode.Parse(await http.GetStringAsync($"https://meta.fabricmc.net/v2/versions/loader/{McVersion}", ct))!.AsArray();
@@ -256,10 +274,13 @@ public sealed class Installer
             string lv = pick!["loader"]!["version"]!.GetValue<string>();
             string profile = await http.GetStringAsync($"https://meta.fabricmc.net/v2/versions/loader/{McVersion}/{lv}/profile/json", ct);
             fabricId = $"fabric-loader-{lv}-{McVersion}";
-            Directory.CreateDirectory(Path.GetDirectoryName(VersionJsonPath(fabricId))!);
-            await File.WriteAllTextAsync(VersionJsonPath(fabricId), profile, ct);
+            string profilePath = VersionJsonPath(fabricId);
+            Directory.CreateDirectory(Path.GetDirectoryName(profilePath)!);
+            string tempProfile = profilePath + ".part";
+            await File.WriteAllTextAsync(tempProfile, profile, ct);
+            File.Move(tempProfile, profilePath, true);
+            fabric = JsonNode.Parse(profile) ?? throw new InvalidDataException("Fabric вернул некорректный профиль запуска.");
         }
-        var fabric = JsonNode.Parse(await File.ReadAllTextAsync(VersionJsonPath(fabricId), ct))!;
 
         // 3. Клиент
         var client = vanilla["downloads"]!["client"]!;
@@ -457,6 +478,7 @@ public static class LaunchBuilder
     public static void ExtractNatives(string root, string versionId, IEnumerable<string> archives)
     {
         string destination = Path.GetFullPath(Path.Combine(root, "natives", versionId));
+        if (Directory.Exists(destination)) Directory.Delete(destination, true);
         Directory.CreateDirectory(destination);
         foreach (string archive in archives)
         {
