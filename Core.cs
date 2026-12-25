@@ -307,7 +307,7 @@ public sealed class Installer
     {
         string platform = RuntimePlatform();
         string home = Path.Combine(root, "runtime", component, platform, component);
-        string exe = Path.Combine(home, "bin", OperatingSystem.IsWindows() ? "javaw.exe" : "java");
+        string exe = Path.Combine(home, "bin", OperatingSystem.IsWindows() ? "java.exe" : "java");
         if (File.Exists(exe) && File.Exists(Path.Combine(home, ".installed"))) return exe;
 
         prog.Report(new Progress("Загрузка Java…", 0.81));
@@ -507,7 +507,8 @@ public static class LaunchBuilder
 
         var psi = new ProcessStartInfo(javaPath)
         {
-            WorkingDirectory = root, UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = false,
+            WorkingDirectory = root, UseShellExecute = false, CreateNoWindow = true,
+            RedirectStandardOutput = true, RedirectStandardError = true,
         };
         psi.ArgumentList.Add($"-Xmx{o.RamMb}M");
         psi.ArgumentList.Add($"-Xms{Math.Max(512, o.RamMb / 2)}M");
@@ -551,7 +552,10 @@ public static class ModSync
         Directory.CreateDirectory(mods);
         if (bundledMod == null) throw new InvalidOperationException("Мод не вшит в лаунчер (нет mod.jar). Пересоберите лаунчер.");
 
-        string? api = Directory.GetFiles(mods, "fabric-api*.jar").FirstOrDefault();
+        string? api = Directory.GetFiles(mods, "fabric-api*.jar")
+            .FirstOrDefault(p => Path.GetFileName(p).Contains("1.20.1", StringComparison.OrdinalIgnoreCase));
+        foreach (var staleApi in Directory.GetFiles(mods, "fabric-api*.jar"))
+            if (staleApi != api) File.Delete(staleApi);
         if (api == null)
         {
             prog.Report(new Progress("Загрузка Fabric API…", 0.5));
