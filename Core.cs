@@ -299,6 +299,7 @@ public sealed class Installer
         // 4.1. Нативные библиотеки LWJGL и других компонентов.
         // Без распаковки natives Minecraft завершается при инициализации GLFW/OpenAL.
         var nativeFiles = LaunchBuilder.NativeDownloads(root, vanilla, fabric);
+        if (nativeFiles.Count == 0) throw new InvalidDataException("В профиле Minecraft не найдены нативные библиотеки для этой системы.");
         await Dl.ManyAsync(http, nativeFiles, "Нативные библиотеки", prog, 0.35, 0.42, ct);
         LaunchBuilder.ExtractNatives(root, fabricId, nativeFiles.Select(x => x.path));
 
@@ -504,15 +505,23 @@ public static class LaunchBuilder
         string parentId = child["inheritsFrom"]?.GetValue<string>() ?? versionId;
         var parent = parentId == versionId ? child : JsonNode.Parse(File.ReadAllText(Path.Combine(root, "versions", parentId, parentId + ".json")))!;
 
+        if (!File.Exists(javaPath)) throw new FileNotFoundException("Не найдена Java для запуска Minecraft.", javaPath);
         string natives = Path.Combine(root, "natives", versionId);
-        Directory.CreateDirectory(natives);
+        if (!Directory.Exists(natives) || !Directory.EnumerateFiles(natives, "*", SearchOption.AllDirectories).Any())
+            throw new DirectoryNotFoundException("Нативные библиотеки Minecraft не установлены.");
         var cp = new List<string>();
         foreach (var lib in MergedLibraries(parent, child))
         {
             var d = LibDownload(root, lib);
-            if (d != null && File.Exists(d.Value.path)) cp.Add(d.Value.path);
+            if (d != null)
+            {
+                if (!File.Exists(d.Value.path)) throw new FileNotFoundException("Не найдена библиотека Minecraft: " + lib["name"]!.GetValue<string>(), d.Value.path);
+                cp.Add(d.Value.path);
+            }
         }
-        cp.Add(Path.Combine(root, "versions", parentId, parentId + ".jar"));
+        string clientJar = Path.Combine(root, "versions", parentId, parentId + ".jar");
+        if (!File.Exists(clientJar)) throw new FileNotFoundException("Не найден клиент Minecraft.", clientJar);
+        cp.Add(clientJar);
         string sep = OperatingSystem.IsWindows() ? ";" : ":";
 
         var vars = new Dictionary<string, string>
@@ -538,7 +547,9 @@ public static class LaunchBuilder
         if (!ReferenceEquals(parent, child)) foreach (var a in Args(child, "jvm", features, vars)) psi.ArgumentList.Add(a);
         if (!psi.ArgumentList.Any(a => a.StartsWith("-Djava.library.path"))) psi.ArgumentList.Add("-Djava.library.path=" + natives);
         if (!psi.ArgumentList.Contains("-cp") && !psi.ArgumentList.Contains("-classpath")) { psi.ArgumentList.Add("-cp"); psi.ArgumentList.Add(string.Join(sep, cp)); }
-        psi.ArgumentList.Add(child["mainClass"]?.GetValue<string>() ?? parent["mainClass"]!.GetValue<string>());
+        string mainClass = child["mainClass"]?.GetValue<string>() ?? parent["mainClass"]?.GetValue<string>()
+            ?? throw new InvalidDataException("В профиле Minecraft отсутствует mainClass.");
+        psi.ArgumentList.Add(mainClass);
         foreach (var a in Args(parent, "game", features, vars)) psi.ArgumentList.Add(a);
         if (!ReferenceEquals(parent, child)) foreach (var a in Args(child, "game", features, vars)) psi.ArgumentList.Add(a);
         return psi;
