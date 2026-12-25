@@ -498,14 +498,33 @@ public partial class MainWindow : Window
             StatusTitle.Text = "Запуск…";
             var psi = LaunchBuilder.Build(root, vid, java, opt);
             var proc = Process.Start(psi) ?? throw new InvalidOperationException("Не удалось запустить Java.");
+            var stdoutTask = proc.StandardOutput.ReadToEndAsync();
+            var stderrTask = proc.StandardError.ReadToEndAsync();
             StatusTitle.Text = "Игра запущена"; StatusSub.Text = "Закройте игру, чтобы вернуться."; Bar.Value = 1;
             var t0 = DateTime.Now; Hide();
             await proc.WaitForExitAsync();
+            string stdout = await stdoutTask, stderr = await stderrTask;
+            string logDir = Path.Combine(root, "logs");
+            Directory.CreateDirectory(logDir);
+            string launchLog = Path.Combine(logDir, "launcher-latest.log");
+            File.WriteAllText(launchLog,
+                "SCP Foundation Tycoon · Minecraft 1.20.1 · Fabric\r\n" +
+                "Exit code: " + proc.ExitCode + "\r\n\r\n" +
+                "=== STDOUT ===\r\n" + stdout + "\r\n=== STDERR ===\r\n" + stderr,
+                System.Text.Encoding.UTF8);
             cfg.Seconds += (int)(DateTime.Now - t0).TotalSeconds; cfg.Save(); RefreshProfile(); Show(); Activate();
             bool ok = proc.ExitCode == 0;
             StatusTitle.Text = ok ? "Готов к запуску" : "Игра завершилась с кодом " + proc.ExitCode;
             StatusTitle.Foreground = new SolidColorBrush(ok ? Color.FromRgb(236, 236, 241) : Color.FromRgb(255, 106, 94));
-            StatusSub.Text = ok ? "FABRIC · 1.20.1" : "Логи: «Настройки → Открыть логи»";
+            StatusSub.Text = ok ? "FABRIC · 1.20.1" : "Подробности сохранены: logs\\launcher-latest.log";
+            if (!ok)
+            {
+                string details = (stderr + "\r\n" + stdout).Trim();
+                if (details.Length > 5000) details = details[^5000..];
+                MessageBox.Show("Minecraft завершился с ошибкой. Подробный отчёт сохранён в папке logs.\n\n" +
+                    (details.Length == 0 ? "Java завершилась без текстового отчёта." : details),
+                    "Ошибка Minecraft", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
         }
         catch (Exception ex)
         {
