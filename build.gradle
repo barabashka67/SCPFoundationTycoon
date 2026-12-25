@@ -48,6 +48,7 @@ sourceSets {
             include "fabric.mod.json"
             include "scptycoon.mixins.json"
             include "assets/**"
+            include "data/**"
             srcDirs += [generatedResources]
         }
     }
