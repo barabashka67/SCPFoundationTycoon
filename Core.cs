@@ -1,5 +1,6 @@
 // Движок лаунчера: настройки, загрузки, установка игры, запуск, моды, вход Microsoft.
 using System.IO;
+using System.IO.Compression;
 using System.Net.Http;
 using System.Text.Json;
 using System.Net.Http.Headers;
@@ -268,6 +269,12 @@ public sealed class Installer
         }
         await Dl.ManyAsync(http, libs, "Библиотеки", prog, 0.05, 0.35, ct);
 
+        // 4.1. Нативные библиотеки LWJGL и других компонентов.
+        // Без распаковки natives Minecraft завершается при инициализации GLFW/OpenAL.
+        var nativeFiles = LaunchBuilder.NativeDownloads(root, vanilla, fabric);
+        await Dl.ManyAsync(http, nativeFiles, "Нативные библиотеки", prog, 0.35, 0.42, ct);
+        LaunchBuilder.ExtractNatives(root, fabricId, nativeFiles.Select(x => x.path));
+
         // 5. Ресурсы
         var ai = vanilla["assetIndex"]!;
         string idxId = ai["id"]!.GetValue<string>();
@@ -415,6 +422,51 @@ public static class LaunchBuilder
         if (!baseUrl.EndsWith('/')) baseUrl += "/";
         string path = MavenPath(name);
         return (baseUrl + path, Path.Combine(root, "libraries", path.Replace('/', Path.DirectorySeparatorChar)), 0, null);
+    }
+
+    // ---------- нативные библиотеки ----------
+    public static List<(string url, string path, long size, string? sha1)> NativeDownloads(string root, JsonNode parent, JsonNode child)
+    {
+        string os = OperatingSystem.IsWindows() ? "windows" : OperatingSystem.IsMacOS() ? "osx" : "linux";
+        string arch = Environment.Is64BitOperatingSystem ? "64" : "32";
+        var result = new List<(string url, string path, long size, string? sha1)>();
+        foreach (var lib in MergedLibraries(parent, child))
+        {
+            string? classifier = lib["natives"]?[os]?.GetValue<string>();
+            if (string.IsNullOrWhiteSpace(classifier)) continue;
+            classifier = classifier.Replace("${arch}", arch);
+            var native = lib["downloads"]?["classifiers"]?[classifier];
+            if (native == null) continue;
+            string rel = native["path"]?.GetValue<string>()
+                ?? MavenPath(lib["name"]!.GetValue<string>()).Replace(".jar", "-" + classifier + ".jar");
+            result.Add((
+                native["url"]!.GetValue<string>(),
+                Path.Combine(root, "libraries", rel.Replace('/', Path.DirectorySeparatorChar)),
+                native["size"]?.GetValue<long>() ?? 0,
+                native["sha1"]?.GetValue<string>()));
+        }
+        return result;
+    }
+
+    public static void ExtractNatives(string root, string versionId, IEnumerable<string> archives)
+    {
+        string destination = Path.GetFullPath(Path.Combine(root, "natives", versionId));
+        Directory.CreateDirectory(destination);
+        foreach (string archive in archives)
+        {
+            if (!File.Exists(archive)) throw new FileNotFoundException("Нативная библиотека не загружена.", archive);
+            using var zip = ZipFile.OpenRead(archive);
+            foreach (var entry in zip.Entries)
+            {
+                if (string.IsNullOrEmpty(entry.Name) ||
+                    entry.FullName.StartsWith("META-INF/", StringComparison.OrdinalIgnoreCase)) continue;
+                string target = Path.GetFullPath(Path.Combine(destination, entry.FullName.Replace('/', Path.DirectorySeparatorChar)));
+                if (!target.StartsWith(destination + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException("Недопустимый путь в архиве нативной библиотеки.");
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                entry.ExtractToFile(target, true);
+            }
+        }
     }
 
     // ---------- запуск ----------
