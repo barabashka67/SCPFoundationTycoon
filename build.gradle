@@ -47,6 +47,7 @@ sourceSets {
             srcDirs = ["."]
             include "fabric.mod.json"
             include "scptycoon.mixins.json"
+            include "assets/**"
             srcDirs += [generatedResources]
         }
     }
