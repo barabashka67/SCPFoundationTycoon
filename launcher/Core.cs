@@ -135,7 +135,14 @@ public static class Dl
 
     public static async Task FileAsync(HttpClient http, string url, string path, long size, string? sha1, CancellationToken ct)
     {
-        if (Ok(path, size)) return;
+        if (Ok(path, size))
+        {
+            if (string.IsNullOrWhiteSpace(sha1)) return;
+            await using var existing = File.OpenRead(path);
+            string actual = Convert.ToHexString(await SHA1.HashDataAsync(existing, ct)).ToLowerInvariant();
+            if (actual.Equals(sha1, StringComparison.OrdinalIgnoreCase)) return;
+            File.Delete(path);
+        }
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         Exception? last = null;
         for (int attempt = 0; attempt < 3; attempt++)
@@ -277,7 +284,7 @@ public sealed class Installer
         {
             string hash = kv.Value!["hash"]!.GetValue<string>(); long size = kv.Value["size"]!.GetValue<long>();
             string sub = hash[..2];
-            assets.Add((AssetsUrl + sub + "/" + hash, Path.Combine(root, "assets", "objects", sub, hash), size, null));
+            assets.Add((AssetsUrl + sub + "/" + hash, Path.Combine(root, "assets", "objects", sub, hash), size, hash));
         }
         await Dl.ManyAsync(http, assets, "Ресурсы игры", prog, 0.35, 0.80, ct);
 
