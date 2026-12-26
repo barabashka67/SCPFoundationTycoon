@@ -1,5 +1,7 @@
 // Движок лаунчера: настройки, загрузки, установка игры, запуск, моды, вход Microsoft.
 using System.Text.Json;
+using System.IO;
+using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text.Json.Nodes;
