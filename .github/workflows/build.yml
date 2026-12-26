@@ -1,0 +1,94 @@
+name: Build SCP Foundation Tycoon
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scp-foundation-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build mod and single-file Windows launcher
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.5'
+
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install asset generator dependency
+        run: python -m pip install --disable-pip-version-check pillow
+
+      - name: Build Fabric mod
+        run: gradle -p mod --no-daemon clean build
+
+      - name: Embed mod into launcher
+        shell: pwsh
+        run: |
+          $jar = Get-ChildItem 'mod/build/libs/scp-foundation-tycoon-*.jar' |
+            Where-Object { $_.Name -notmatch '(sources|dev)' } |
+            Sort-Object Length -Descending |
+            Select-Object -First 1
+          if (-not $jar) { throw 'Fabric mod JAR was not produced.' }
+          Copy-Item $jar.FullName 'launcher/mod.jar' -Force
+          Write-Host "Embedded $($jar.Name) ($($jar.Length) bytes)"
+
+      - name: Publish single-file launcher
+        run: >
+          dotnet publish launcher/Launcher.csproj
+          --configuration Release
+          --runtime win-x64
+          --self-contained true
+          --output dist
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true
+          -p:DebugType=None
+          -p:DebugSymbols=false
+
+      - name: Verify executable
+        shell: pwsh
+        run: |
+          $exe = 'dist/SCP-Foundation-Launcher.exe'
+          if (-not (Test-Path $exe)) { throw 'Launcher EXE is missing.' }
+          if ((Get-Item $exe).Length -lt 10MB) { throw 'Launcher EXE is unexpectedly small; embedded runtime/mod may be missing.' }
+          Get-FileHash $exe -Algorithm SHA256 |
+            ForEach-Object { "$($_.Hash)  SCP-Foundation-Launcher.exe" } |
+            Set-Content 'dist/SHA256SUMS.txt'
+          Get-Item $exe | Format-List Name,Length
+
+      - name: Upload ready-to-run EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: SCP-Foundation-Tycoon-Windows-x64
+          path: |
+            dist/SCP-Foundation-Launcher.exe
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
